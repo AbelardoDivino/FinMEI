@@ -13,6 +13,15 @@ mei:
 tax:
   due-day: 20
 
+# Sandbox de pagamento: NUNCA aprova sozinho; apenas confirmação assinada muda o status.
+app:
+  payments:
+    provider: SANDBOX
+    sandbox: true
+mercadopago:
+  # Segredo apenas de desenvolvimento para assinar confirmações simuladas.
+  webhook-secret: ${DEV_WEBHOOK_SECRET:dev-only-webhook-secret-change-me}
+
 logging:
   level:
     com.app.financeiro: DEBUG

@@ -3,6 +3,7 @@ package com.app.financeiro.teams.service;
 import com.app.financeiro.shared.audit.AuditService;
 import com.app.financeiro.shared.exceptions.DomainException;
 import com.app.financeiro.subscriptions.service.PlanService;
+import com.app.financeiro.subscriptions.service.SubscriptionService;
 import com.app.financeiro.teams.dto.TeamResponse;
 import com.app.financeiro.teams.model.Team;
 import com.app.financeiro.teams.repository.TeamRepository;
@@ -25,17 +26,20 @@ public class TeamService {
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
     private final PlanService planService;
+    private final SubscriptionService subscriptionService;
     private final AuditService auditService;
 
     public TeamService(
         TeamRepository teamRepository,
         UserRepository userRepository,
         PlanService planService,
+        SubscriptionService subscriptionService,
         AuditService auditService
     ) {
         this.teamRepository = teamRepository;
         this.userRepository = userRepository;
         this.planService = planService;
+        this.subscriptionService = subscriptionService;
         this.auditService = auditService;
     }
 
@@ -107,7 +111,9 @@ public class TeamService {
     private User requirePlus(String userId) {
         User user = userRepository.findById(userId)
             .orElseThrow(DomainException::userNotFound);
-        if (!PLUS.equals(user.getPlanCode())) {
+        boolean activeSubscription = PLUS.equals(subscriptionService.activePlanCode(userId));
+        boolean devPlan = PLUS.equals(user.getPlanCode()); // helper de desenvolvimento
+        if (!activeSubscription && !devPlan) {
             throw new DomainException("PLAN_NOT_ALLOWED",
                 "Recurso disponível apenas no plano Premium Plus");
         }

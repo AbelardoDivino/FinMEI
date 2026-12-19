@@ -4,6 +4,15 @@ spring:
       # Em produção, MONGODB_URI é injetado de AWS Secrets Manager.
       uri: ${MONGODB_URI}
 
+app:
+  payments:
+    provider: MERCADO_PAGO
+    sandbox: false
+
+mercadopago:
+  access-token: ${MERCADO_PAGO_ACCESS_TOKEN}
+  webhook-secret: ${MERCADO_PAGO_WEBHOOK_SECRET}
+
 security:
   jwt:
     secret: ${JWT_SECRET}

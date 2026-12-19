@@ -1,6 +1,10 @@
 spring:
   application:
     name: financeiro
+  # Permite configurar o backend via arquivo .env local (formato key=value).
+  # Nenhum valor real é versionado: apenas .env.example vai para o Git.
+  config:
+    import: optional:file:.env[.properties]
   servlet:
     multipart:
       max-file-size: 20MB
@@ -17,6 +21,17 @@ server:
 app:
   storage:
     max-file-mb: ${MAX_FILE_MB:10}
+  payments:
+    provider: ${PAYMENT_PROVIDER:MERCADO_PAGO}
+    sandbox: ${PAYMENT_SANDBOX:false}
+  api-public-url: ${API_PUBLIC_URL:http://localhost:8081}
+  web-base-url: ${WEB_BASE_URL:http://localhost:3000}
+
+mercadopago:
+  # Nunca versionar credenciais. Sem token, o checkout falha explicitamente.
+  access-token: ${MERCADO_PAGO_ACCESS_TOKEN:}
+  webhook-secret: ${MERCADO_PAGO_WEBHOOK_SECRET:}
+  api-url: https://api.mercadopago.com
 
 mei:
   # Limite anual NÃO é fixado em código. Definido por ambiente/exercício e validado por contador.

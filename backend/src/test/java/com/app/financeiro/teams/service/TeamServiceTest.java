@@ -1,6 +1,7 @@
 package com.app.financeiro.teams.service;
 
 import com.app.financeiro.shared.audit.AuditService;
+import com.app.financeiro.subscriptions.service.SubscriptionService;
 import com.app.financeiro.shared.exceptions.DomainException;
 import com.app.financeiro.subscriptions.service.PlanService;
 import com.app.financeiro.teams.dto.TeamResponse;
@@ -28,13 +29,15 @@ class TeamServiceTest {
     @Mock private TeamRepository teamRepository;
     @Mock private UserRepository userRepository;
     @Mock private PlanService planService;
+    @Mock private SubscriptionService subscriptionService;
     @Mock private AuditService auditService;
 
     private TeamService service;
 
     @BeforeEach
     void setUp() {
-        service = new TeamService(teamRepository, userRepository, planService, auditService);
+        service = new TeamService(teamRepository, userRepository, planService,
+            subscriptionService, auditService);
     }
 
     private User user(String id, String email, String plan) {
