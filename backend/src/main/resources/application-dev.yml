@@ -1,0 +1,18 @@
+spring:
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/financeiro_dev}
+
+app:
+  # Habilita apenas em dev o endpoint que altera o plano para testes de direitos.
+  dev-entitlements: true
+
+# Valores ILUSTRATIVOS de desenvolvimento — não são regras fiscais validadas.
+mei:
+  annual-limit: 81000.00
+tax:
+  due-day: 20
+
+logging:
+  level:
+    com.app.financeiro: DEBUG

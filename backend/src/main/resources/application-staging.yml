@@ -1,0 +1,8 @@
+spring:
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:${MONGODB_URI_STAGING:mongodb://localhost:27017/financeiro_staging}}
+
+logging:
+  level:
+    com.app.financeiro: INFO

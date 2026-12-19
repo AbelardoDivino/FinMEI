@@ -1,0 +1,16 @@
+spring:
+  data:
+    mongodb:
+      # Em produção, MONGODB_URI é injetado de AWS Secrets Manager.
+      uri: ${MONGODB_URI}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+  cookies:
+    secure: true
+
+logging:
+  level:
+    root: WARN
+    com.app.financeiro: INFO

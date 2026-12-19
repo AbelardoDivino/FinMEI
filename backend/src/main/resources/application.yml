@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: financeiro
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+  data:
+    mongodb:
+      # Credenciais NUNCA ficam neste arquivo. Em produção, vêm de Secrets Manager.
+      uri: ${MONGODB_URI:mongodb://localhost:27017/financeiro}
+      auto-index-creation: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  storage:
+    max-file-mb: ${MAX_FILE_MB:10}
+
+mei:
+  # Limite anual NÃO é fixado em código. Definido por ambiente/exercício e validado por contador.
+  annual-limit: ${MEI_ANNUAL_LIMIT:}
+  alert-thresholds: ${MEI_ALERT_THRESHOLDS:70,90,100}
+
+tax:
+  due-day: ${TAX_DUE_DAY:}
+
+finance:
+  salary:
+    # Fórmula é decisão em aberto: default ilustrativo, configurável por ambiente.
+    formula-version: ${SALARY_FORMULA_VERSION:1.0-illustrative}
+    history-months: ${SALARY_HISTORY_MONTHS:6}
+    min-history-months: ${SALARY_MIN_HISTORY_MONTHS:3}
+    safety-reserve-percent: ${SALARY_SAFETY_RESERVE_PERCENT:0.10}
+    # Estimativa tributária pendente de validação: 0 até regra ser validada por contador.
+    estimated-tax-amount: ${SALARY_ESTIMATED_TAX_AMOUNT:0.00}
+  daily-budget:
+    period-days: ${DAILY_BUDGET_PERIOD_DAYS:30}
+
+security:
+  jwt:
+    # Valor abaixo é SOMENTE para desenvolvimento local. Produção exige JWT_SECRET.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-please-0123456789abcdef0123456789abcdef}
+    access-token-seconds: ${JWT_ACCESS_SECONDS:900}
+    refresh-token-days: ${JWT_REFRESH_DAYS:7}
+    password-reset-minutes: ${PASSWORD_RESET_MINUTES:30}
+  cookies:
+    secure: ${COOKIES_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSZ} %-5level [%thread] %logger{36} - %msg%n"
