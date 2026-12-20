@@ -11,8 +11,8 @@ Monorepositório organizado em **backend** (Spring Boot) e **frontend** (Next.js
 │   ├── pom.xml
 │   └── mvnw / mvnw.cmd
 ├── frontend/
-│   ├── web/            # Next.js 16 + TypeScript — painel de navegador
-│   └── mobile/         # Flutter — Android/iOS (estrutura reservada)
+│   └── web/            # Next.js 16 + TypeScript — painel de navegador
+├── mobile/             # Flutter — Android/iOS (pasta separada do Web)
 ├── docs/               # decisões de produto e documentação
 └── README.md
 ```
