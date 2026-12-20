@@ -104,7 +104,7 @@ public class AuthService {
             });
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())
-            || user.getAccountStatus() != AccountStatus.ACTIVE) {
+            || user.getAccountStatus() == AccountStatus.DELETED) {
             bruteForceGuard.recordFailure(email);
             throw DomainException.invalidCredentials();
         }

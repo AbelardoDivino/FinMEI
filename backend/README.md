@@ -49,6 +49,15 @@ Sem Maven local: o wrapper usa `~/.m2/wrapper/dists`.
 
 Valores monetários serão serializados como **strings decimais**; nunca `float`/`double`.
 
+## LGPD operacional
+
+- `GET /users/me/export`: portabilidade com somente dados do workspace do titular, sem senhas/tokens.
+- `GET/PUT /users/me/consents`: consentimentos opcionais com versão do texto, finalidade e data/hora.
+- `GET/POST /users/me/privacy-requests`: solicitações ACCESS/EXPORT/CORRECTION/DELETION com status.
+- `DELETE /users/me`: exclusão solicitada (status `PENDING_DELETION`), revoga refresh tokens e cria
+  solicitação. Conta `PENDING_DELETION` ainda pode entrar para acompanhar; `DELETED` não pode.
+  A purga efetiva segue a política de retenção (decisão do controlador).
+
 ## Fase 6 — assinaturas e pagamentos
 
 - `subscriptions`: checkout no backend com **preço vindo do catálogo** (nunca do frontend),

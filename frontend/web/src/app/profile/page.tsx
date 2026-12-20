@@ -3,21 +3,76 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { Alert, Button, ConfirmModal, EmptyState, StatusBadge } from "@/components/ui";
-import { useDemoData } from "@/services/store";
+import { Alert, Button, ConfirmModal, EmptyState, Skeleton, StatusBadge } from "@/components/ui";
+import { useSession } from "@/services/session";
+import {
+  exportMyData,
+  requestAccountDeletion,
+  requestPrivacy,
+  updateConsent,
+  useConsents,
+  usePrivacyRequests,
+} from "@/services/api-finance";
 import { formatDateTimeBR } from "@/lib/date";
-import type { PrivacyRequest } from "@/types";
 
-const RIGHTS: { type: PrivacyRequest["type"]; label: string; description: string }[] = [
+const RIGHTS = [
   { type: "ACCESS", label: "Confirmar tratamento e acessar dados", description: "Consulta do que é mantido sobre você." },
   { type: "CORRECTION", label: "Corrigir dados", description: "Dados incompletos, inexatos ou desatualizados." },
   { type: "EXPORT", label: "Portabilidade / exportação", description: "Exportação dos seus dados em formato legível." },
   { type: "DELETION", label: "Exclusão de conta", description: "Anonimização ou eliminação, observadas obrigações legais." },
-];
+] as const;
 
 export default function ProfilePage() {
-  const store = useDemoData();
+  const { user } = useSession();
+  const consents = useConsents();
+  const requests = usePrivacyRequests();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pendingDeletion, setPendingDeletion] = useState(false);
+  const [deletionRequested, setDeletionRequested] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const analytics = consents.data?.find((item) => item.key === "analytics")?.enabled ?? false;
+  const marketing = consents.data?.find((item) => item.key === "marketing")?.enabled ?? false;
+
+  async function run(action: () => Promise<unknown>, success?: string) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await action();
+      consents.reload();
+      requests.reload();
+      if (success) setMessage(success);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleExport() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await exportMyData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `finmei-export-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setMessage("Exportação gerada e baixada com sucesso.");
+      requests.reload();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <AppShell title="Perfil e privacidade">
@@ -28,10 +83,19 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <Alert tone="info" title="Privacidade desde a concepção">
+      <Alert tone="info" title="Privacidade por design">
         Esta é uma diretriz de produto/engenharia, não parecer jurídico. Bases legais, prazos de
         retenção e obrigações devem ser validados pelo controlador com apoio jurídico/DPO.
       </Alert>
+
+      {error && <Alert tone="danger" title="Não foi possível concluir">{error}</Alert>}
+      {message && <Alert tone="info" title="Concluído">{message}</Alert>}
+      {(user?.accountStatus === "PENDING_DELETION" || deletionRequested) && (
+        <Alert tone="warning" title="Exclusão solicitada">
+          Seu pedido de exclusão foi registrado. A purga seguirá a política de retenção definida
+          pelo controlador.
+        </Alert>
+      )}
 
       <div className="grid grid-2">
         <section className="card">
@@ -40,66 +104,67 @@ export default function ProfilePage() {
             <div className="list-item">
               <div className="list-item-main">
                 <div className="list-item-title">Nome</div>
-                <div className="list-item-sub">{store.user?.name}</div>
+                <div className="list-item-sub">{user?.name}</div>
               </div>
             </div>
             <div className="list-item">
               <div className="list-item-main">
                 <div className="list-item-title">E-mail</div>
-                <div className="list-item-sub">{store.user?.email}</div>
+                <div className="list-item-sub">{user?.email}</div>
               </div>
             </div>
             <div className="list-item">
               <div className="list-item-main">
                 <div className="list-item-title">Enquadramento</div>
-                <div className="list-item-sub">{store.user?.taxRegime}</div>
+                <div className="list-item-sub">{user?.taxRegime}</div>
               </div>
-              <StatusBadge status={store.user?.accountStatus ?? "NONE"} />
+              <StatusBadge status={user?.accountStatus ?? "NONE"} />
             </div>
           </div>
-          <p className="card-note">Dados fictícios de demonstração. Não coletamos CPF/CNPJ por conveniência.</p>
           <div className="row mt-4">
-            <Link className="btn btn-secondary btn-sm" href="/privacy">Política de privacidade</Link>
-            <Link className="btn btn-secondary btn-sm" href="/terms">Termos de uso</Link>
+            <Button variant="secondary" disabled={busy} onClick={handleExport}>
+              {busy ? "Gerando…" : "Exportar meus dados"}
+            </Button>
+            <Link className="btn btn-ghost" href="/privacy">Política de privacidade</Link>
+            <Link className="btn btn-ghost" href="/terms">Termos</Link>
           </div>
+          <p className="card-note">
+            A exportação inclui somente dados do seu workspace e não contém senhas ou tokens.
+          </p>
         </section>
 
         <section className="card">
           <h2>Preferências opcionais</h2>
           <p className="muted">
-            Desativadas por padrão. Nenhuma função essencial depende delas.
+            Desativadas por padrão. Nenhuma função essencial depende delas. Cada mudança registra
+            versão, finalidade e data/hora.
           </p>
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={store.consent.analytics}
-              onChange={(event) => store.setConsent("analytics", event.target.checked)}
-            />
-            <span>
-              <strong>Analytics agregado</strong>
-              <span className="hint" style={{ display: "block" }}>
-                Nesta demonstração nenhum analítico é instalado. A preferência registra apenas a
-                escolha do titular.
-              </span>
-            </span>
-          </label>
-          <label className="checkbox-row mt-4">
-            <input
-              type="checkbox"
-              checked={store.consent.marketing}
-              onChange={(event) => store.setConsent("marketing", event.target.checked)}
-            />
-            <span>
-              <strong>Comunicações de marketing</strong>
-              <span className="hint" style={{ display: "block" }}>
-                Opcional; pode ser retirado a qualquer momento.
-              </span>
-            </span>
-          </label>
-          <p className="card-note">
-            Quando consentimento for a base legal, serão registrados versão do texto, finalidade,
-            data/hora e ação afirmativa do titular.
-          </p>
+          {consents.loading ? <Skeleton height="6rem" /> : (
+            <>
+              <label className="checkbox-row">
+                <input type="checkbox" checked={analytics}
+                  disabled={busy}
+                  onChange={(event) => run(() => updateConsent("analytics", event.target.checked))} />
+                <span>
+                  <strong>Analytics agregado</strong>
+                  <span className="hint" style={{ display: "block" }}>
+                    Métricas de uso sem campos financeiros.
+                  </span>
+                </span>
+              </label>
+              <label className="checkbox-row mt-4">
+                <input type="checkbox" checked={marketing}
+                  disabled={busy}
+                  onChange={(event) => run(() => updateConsent("marketing", event.target.checked))} />
+                <span>
+                  <strong>Comunicações de marketing</strong>
+                  <span className="hint" style={{ display: "block" }}>
+                    Opcional; pode ser retirado a qualquer momento.
+                  </span>
+                </span>
+              </label>
+            </>
+          )}
         </section>
       </div>
 
@@ -115,8 +180,11 @@ export default function ProfilePage() {
               <Button
                 variant="secondary"
                 className="btn-sm"
+                disabled={busy}
                 onClick={() =>
-                  right.type === "DELETION" ? setPendingDeletion(true) : store.requestPrivacy(right.type)
+                  right.type === "DELETION"
+                    ? setPendingDeletion(true)
+                    : run(() => requestPrivacy(right.type), "Solicitação registrada.")
                 }
               >
                 Solicitar
@@ -126,20 +194,15 @@ export default function ProfilePage() {
         </div>
         <p className="card-note">
           Não prometemos eliminação imediata quando houver obrigação legal de retenção. A limitação
-          será explicada no fluxo de atendimento.
+          será explicada no atendimento da solicitação.
         </p>
       </section>
 
       <section className="card mt-6">
         <h2>Minhas solicitações</h2>
-        {store.privacyRequests.length === 0 ? (
-          <EmptyState
-            title="Nenhuma solicitação"
-            description="Solicitações de privacidade e seu andamento aparecerão aqui."
-          />
-        ) : (
+        {requests.loading ? <Skeleton height="5rem" /> : requests.data?.length ? (
           <div className="list">
-            {store.privacyRequests.map((request) => (
+            {requests.data.map((request) => (
               <div className="list-item" key={request.id}>
                 <div className="list-item-main">
                   <div className="list-item-title">{request.type}</div>
@@ -149,18 +212,21 @@ export default function ProfilePage() {
               </div>
             ))}
           </div>
+        ) : (
+          <EmptyState title="Nenhuma solicitação" description="Solicitações e seu andamento aparecerão aqui." />
         )}
       </section>
 
       <ConfirmModal
         open={pendingDeletion}
         title="Solicitar exclusão da conta?"
-        description="Explique o que será excluído, anonimizado ou retido e por quê. Ações sensíveis exigem reautenticação no ambiente real."
+        description="Revogamos as sessões e registramos o pedido. Dados sujeitos a obrigação legal podem ser retidos conforme a política de retenção."
         confirmLabel="Solicitar exclusão"
         onCancel={() => setPendingDeletion(false)}
         onConfirm={() => {
-          store.requestPrivacy("DELETION");
           setPendingDeletion(false);
+          setDeletionRequested(true);
+          run(() => requestAccountDeletion(), "Pedido de exclusão registrado.");
         }}
       />
     </AppShell>

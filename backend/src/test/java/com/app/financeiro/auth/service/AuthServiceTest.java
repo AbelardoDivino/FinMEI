@@ -201,8 +201,8 @@ class AuthServiceTest {
     }
 
     @Test
-    void contaPendenteDeExclusaoNaoConsegueEntrar() {
-        user.setAccountStatus(AccountStatus.PENDING_DELETION);
+    void contaExcluidaNaoConsegueEntrar() {
+        user.setAccountStatus(AccountStatus.DELETED);
         when(userRepository.findByEmail("maria@teste.com")).thenReturn(Optional.of(user));
 
         assertThrows(DomainException.class, () ->

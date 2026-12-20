@@ -212,6 +212,14 @@ export interface DailyBudget {
   calculatedAt: string;
 }
 
+export interface Consent {
+  key: string;
+  enabled: boolean;
+  version: string;
+  purpose: string;
+  updatedAt: string;
+}
+
 export interface PrivacyRequest {
   id: string;
   type: "EXPORT" | "DELETION" | "ACCESS" | "CORRECTION";

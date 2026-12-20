@@ -2,6 +2,8 @@ package com.app.financeiro.users.controller;
 
 import com.app.financeiro.shared.api.ApiResponse;
 import com.app.financeiro.shared.exceptions.DomainException;
+import com.app.financeiro.users.dto.ConsentResponse;
+import com.app.financeiro.users.dto.PrivacyRequestResponse;
 import com.app.financeiro.users.dto.UpdateUserRequest;
 import com.app.financeiro.users.dto.UserResponse;
 import com.app.financeiro.users.model.User;
@@ -17,6 +19,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -49,15 +54,43 @@ public class UserController {
         return ApiResponse.ok(userService.update(userId, request), "Perfil atualizado");
     }
 
+    @GetMapping("/me/export")
+    public ApiResponse<Map<String, Object>> export(@AuthenticationPrincipal String userId) {
+        return ApiResponse.ok(userService.exportData(userId));
+    }
+
+    @GetMapping("/me/consents")
+    public ApiResponse<List<ConsentResponse>> consents(@AuthenticationPrincipal String userId) {
+        return ApiResponse.ok(userService.consents(userId));
+    }
+
+    @PutMapping("/me/consents")
+    public ApiResponse<ConsentResponse> updateConsent(
+        @AuthenticationPrincipal String userId,
+        @Valid @RequestBody ConsentRequest request
+    ) {
+        return ApiResponse.ok(userService.updateConsent(userId, request.key(), request.enabled()));
+    }
+
+    @GetMapping("/me/privacy-requests")
+    public ApiResponse<List<PrivacyRequestResponse>> privacyRequests(@AuthenticationPrincipal String userId) {
+        return ApiResponse.ok(userService.privacyRequests(userId));
+    }
+
+    @PostMapping("/me/privacy-requests")
+    public ApiResponse<PrivacyRequestResponse> createPrivacyRequest(
+        @AuthenticationPrincipal String userId,
+        @Valid @RequestBody PrivacyRequestRequest request
+    ) {
+        return ApiResponse.ok(userService.createRequest(userId, request.type()), "Solicitação registrada");
+    }
+
     @DeleteMapping("/me")
     public ApiResponse<UserResponse> requestDeletion(@AuthenticationPrincipal String userId) {
         return ApiResponse.ok(userService.requestDeletion(userId), "Solicitação de exclusão registrada");
     }
 
-    /**
-     * Helper EXCLUSIVO DE DESENVOLVIMENTO para testar direitos de plano sem pagamento real.
-     * Desabilitado por padrão; ativo apenas no perfil dev.
-     */
+    /** Helper EXCLUSIVO DE DESENVOLVIMENTO para testar direitos de plano sem pagamento real. */
     @PostMapping("/dev-plan")
     public ApiResponse<UserResponse> assignPlanForTesting(
         @AuthenticationPrincipal String userId,
@@ -73,5 +106,11 @@ public class UserController {
     }
 
     public record DevPlanRequest(String planCode) {
+    }
+
+    public record ConsentRequest(@jakarta.validation.constraints.NotBlank String key, boolean enabled) {
+    }
+
+    public record PrivacyRequestRequest(@jakarta.validation.constraints.NotBlank String type) {
     }
 }

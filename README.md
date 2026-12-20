@@ -46,9 +46,9 @@ executar a aplicação (o build/teste não exigem banco).
 
 ## Estado atual
 
-- **Web:** autenticação, categorias, movimentações, dashboard, salário virtual, limite diário,
-  salário/limite, impostos, MEI, clientes, recebíveis, planos, equipe, perfil/privacidade e anexos
-  integrados à API. Design responsivo, acessível e LGPD por design.
+- **Web:** autenticação, categorias, movimentações, dashboard (com cobranças reais), salário virtual,
+  limite diário, impostos, MEI, clientes, recebíveis, planos, equipe, perfil/privacidade com
+  exportação/exclusão reais e anexos — tudo integrado à API. Design responsivo, acessível e LGPD.
 - **Backend (Fases 1–6):** auth JWT/cookies HttpOnly/CSRF; categorias/movimentações com CRUD e
   precisão decimal; dashboard; salário virtual e limite diário; planos; equipe com 10 contas;
   impostos, MEI, clientes/recebíveis sem duplicidade; assinaturas com checkout, webhooks assinados

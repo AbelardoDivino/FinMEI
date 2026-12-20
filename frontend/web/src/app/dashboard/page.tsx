@@ -3,21 +3,21 @@
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { Alert, EmptyState, MetricCard, Skeleton, StatusBadge } from "@/components/ui";
-import { useDemoData } from "@/services/store";
-import { useDashboard, useTransactions } from "@/services/api-finance";
+import { useDashboard, useReceivables, useTransactions } from "@/services/api-finance";
 import { formatBRL } from "@/lib/money";
 import { formatDateBR } from "@/lib/date";
 
 export default function DashboardPage() {
-  const store = useDemoData();
   const dashboard = useDashboard();
   const recent = useTransactions({ size: 5 });
+  const receivables = useReceivables();
   const summary = dashboard.data;
   const transactions = recent.data?.items ?? [];
 
-  const upcoming = store.receivables
+  const upcoming = (receivables.data ?? [])
     .filter((rec) => rec.status === "PENDING" || rec.status === "OVERDUE")
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 5);
 
   const unavailable = (note: string) => ({ available: false, value: null, note });
 
@@ -143,8 +143,8 @@ export default function DashboardPage() {
             </div>
           )}
           <p className="card-note">
-            Cobranças ainda são dados de demonstração: não são dinheiro recebido e não entram nas
-            entradas acima.
+            Dados reais das suas cobranças. Valores a receber não são dinheiro recebido e não entram
+            nas entradas acima.
           </p>
         </section>
       </div>

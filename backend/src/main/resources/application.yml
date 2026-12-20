@@ -39,6 +39,9 @@ mei:
   annual-limit: ${MEI_ANNUAL_LIMIT:}
   alert-thresholds: ${MEI_ALERT_THRESHOLDS:70,90,100}
 
+lgpd:
+  consent-version: ${CONSENT_VERSION:1.0}
+
 tax:
   due-day: ${TAX_DUE_DAY:}
 

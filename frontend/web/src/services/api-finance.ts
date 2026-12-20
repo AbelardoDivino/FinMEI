@@ -6,11 +6,13 @@ import type {
   Attachment,
   Category,
   Client,
+  Consent,
   DailyBudget,
   MeiDashboard,
   MonthlyRevenue,
   DashboardSummary,
   Plan,
+  PrivacyRequest,
   Receivable,
   Subscription,
   TaxRule,
@@ -88,6 +90,36 @@ export interface CheckoutResult {
   providerSubscriptionId: string;
   checkoutUrl: string;
   status: string;
+}
+
+export async function exportMyData(): Promise<Record<string, unknown>> {
+  return apiFetch<Record<string, unknown>>("/users/me/export");
+}
+
+export function useConsents() {
+  return useResource<Consent[]>("/users/me/consents");
+}
+
+export function updateConsent(key: string, enabled: boolean): Promise<Consent> {
+  return apiFetch<Consent>("/users/me/consents", {
+    method: "PUT",
+    body: JSON.stringify({ key, enabled }),
+  });
+}
+
+export function usePrivacyRequests() {
+  return useResource<PrivacyRequest[]>("/users/me/privacy-requests");
+}
+
+export function requestPrivacy(type: "ACCESS" | "EXPORT" | "CORRECTION" | "DELETION"): Promise<PrivacyRequest> {
+  return apiFetch<PrivacyRequest>("/users/me/privacy-requests", {
+    method: "POST",
+    body: JSON.stringify({ type }),
+  });
+}
+
+export function requestAccountDeletion(): Promise<unknown> {
+  return apiFetch<unknown>("/users/me", { method: "DELETE" });
 }
 
 export function useSubscription() {
