@@ -1,6 +1,7 @@
 /// Datas em pt-BR. Competências são tratadas em UTC para não mudar de dia por fuso.
 class DateBR {
   static String formatDate(String isoDate) {
+    if (isoDate.length < 10) return '—';
     final parts = isoDate.substring(0, 10).split('-');
     if (parts.length != 3) return '—';
     return '${parts[2]}/${parts[1]}/${parts[0]}';

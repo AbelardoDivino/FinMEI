@@ -35,14 +35,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     try {
       final data = await apiClient.get<List<Map<String, dynamic>>>('/categories');
       setState(() {
-        _categories = (data ?? <Map<String, dynamic>>[])
+        _categories = (asList(data))
             .where((c) => str(c, 'kind') == _type)
             .toList();
         if (_categories.isNotEmpty) _categoryId = str(_categories.first, 'id');
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 
@@ -74,7 +74,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       });
       if (mounted) context.go('/transactions');
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _saving = false});
+      setState(() { _error = e.message; _saving = false; });
     }
   }
 
@@ -101,7 +101,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   TextField(
                     controller: _amount,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Valor (R$)', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(labelText: 'Valor (R\$)', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -110,7 +110,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    value: _categoryId,
+                    initialValue: _categoryId,
                     items: _categories.map((c) => DropdownMenuItem(
                           value: str(c, 'id'),
                           child: Text(str(c, 'name')),
@@ -138,7 +138,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
-                    value: _status,
+                    initialValue: _status,
                     items: (_type == 'INCOME'
                             ? ['RECEIVED', 'TO_RECEIVE', 'PENDING']
                             : ['PAID', 'PENDING'])

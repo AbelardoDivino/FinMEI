@@ -26,7 +26,13 @@ public class CsrfFilter extends OncePerRequestFilter {
         FilterChain filterChain
     ) throws ServletException, IOException {
 
-        if (!request.getRequestURI().startsWith("/api/v1/") || SAFE.contains(request.getMethod())) {
+        // Autenticação por Bearer token não usa cookies: CSRF não se aplica.
+        boolean bearer = request.getHeader("Authorization") != null
+            && request.getHeader("Authorization").startsWith("Bearer ");
+        String uri = request.getRequestURI();
+        boolean mobileAuth = uri.startsWith("/api/v1/auth/mobile-");
+        if (!uri.startsWith("/api/v1/") || SAFE.contains(request.getMethod())
+            || bearer || mobileAuth) {
             filterChain.doFilter(request, response);
             return;
         }

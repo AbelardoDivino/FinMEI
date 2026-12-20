@@ -17,7 +17,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
   String? _error;
   Map<String, dynamic>? _data;
   final _start = TextEditingController(text: DateBR.todayISO());
-  final _end = TextEditingController(text: DateBR.addDaysISO(DateBR.todayISO(), 29));
+  final _end = TextEditingController(text: DateBR.addDays(DateBR.todayISO(), 29));
 
   @override
   void initState() {
@@ -29,9 +29,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
     setState(() => _loading = true);
     try {
       final data = await apiClient.get<Map<String, dynamic>>('/daily-budget');
-      setState(() => {_data = data, _error = null, _loading = false});
+      setState(() { _data = data; _error = null; _loading = false; });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 
@@ -42,9 +42,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
         'periodStart': _start.text.trim(),
         'periodEnd': _end.text.trim(),
       });
-      setState(() => {_data = data, _error = null, _loading = false});
+      setState(() { _data = data; _error = null; _loading = false; });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

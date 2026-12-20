@@ -37,14 +37,14 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
         apiClient.get<List<Map<String, dynamic>>>('/clients'),
       ]);
       setState(() {
-        _items = results[0] ?? <Map<String, dynamic>>[];
-        _clients = results[1] ?? <Map<String, dynamic>>[];
+        _items = asList(results[0]);
+        _clients = asList(results[1]);
         _clientId ??= _clients.isEmpty ? null : str(_clients.first, 'id');
         _error = null;
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 
@@ -91,7 +91,7 @@ class _ReceivablesScreenState extends State<ReceivablesScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String>(
-              value: _clientId,
+              initialValue: _clientId,
               items: _clients.map((c) => DropdownMenuItem(
                     value: str(c, 'id'), child: Text(str(c, 'name')))).toList(),
               onChanged: (value) => setState(() => _clientId = value),

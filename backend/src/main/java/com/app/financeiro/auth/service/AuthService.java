@@ -3,6 +3,7 @@ package com.app.financeiro.auth.service;
 import com.app.financeiro.auth.dto.AuthResponse;
 import com.app.financeiro.auth.dto.ForgotPasswordRequest;
 import com.app.financeiro.auth.dto.LoginRequest;
+import com.app.financeiro.auth.dto.MobileAuthResponse;
 import com.app.financeiro.auth.dto.RegisterRequest;
 import com.app.financeiro.auth.dto.ResetPasswordRequest;
 import com.app.financeiro.auth.model.PasswordResetToken;
@@ -94,24 +95,46 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request, HttpServletResponse response) {
+        User user = authenticate(request);
+        return issueSession(user, response);
+    }
+
+    /** Login para apps: devolve tokens no corpo (cookie é inacessível no Flutter Web). */
+    public MobileAuthResponse mobileLogin(LoginRequest request) {
+        User user = authenticate(request);
+        return issueMobileSession(user);
+    }
+
+    /** Renovação para apps com rotação do refresh token. */
+    public MobileAuthResponse mobileRefresh(String rawRefresh) {
+        if (rawRefresh == null || rawRefresh.isBlank()) throw DomainException.invalidToken();
+        RefreshToken token = refreshTokenRepository.findByTokenHash(tokenHasher.hash(rawRefresh))
+            .orElseThrow(DomainException::invalidToken);
+        if (!token.isActive()) throw DomainException.invalidToken();
+        User user = userRepository.findById(token.getUserId())
+            .orElseThrow(DomainException::invalidToken);
+        token.setRevoked(true);
+        refreshTokenRepository.save(token);
+        auditService.log(user.getId(), "TOKEN_REFRESH");
+        return issueMobileSession(user);
+    }
+
+    private User authenticate(LoginRequest request) {
         String email = normalize(request.email());
         bruteForceGuard.checkAllowed(email);
-
         User user = userRepository.findByEmail(email)
             .orElseThrow(() -> {
                 bruteForceGuard.recordFailure(email);
                 return DomainException.invalidCredentials();
             });
-
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())
             || user.getAccountStatus() == AccountStatus.DELETED) {
             bruteForceGuard.recordFailure(email);
             throw DomainException.invalidCredentials();
         }
-
         bruteForceGuard.clear(email);
         auditService.log(user.getId(), "LOGIN");
-        return issueSession(user, response);
+        return user;
     }
 
     public AuthResponse refresh(HttpServletRequest request, HttpServletResponse response) {
@@ -176,6 +199,17 @@ public class AuthService {
 
         revokeAllRefreshTokens(user.getId());
         auditService.log(user.getId(), "PASSWORD_RESET_COMPLETED");
+    }
+
+    private MobileAuthResponse issueMobileSession(User user) {
+        String access = jwtService.generateAccessToken(user.getId());
+        String refresh = newToken();
+        Duration accessAge = Duration.ofSeconds(jwtService.getAccessTokenSeconds());
+        Duration refreshAge = Duration.ofDays(refreshTokenDays);
+        refreshTokenRepository.save(new RefreshToken(
+            user.getId(), tokenHasher.hash(refresh), Instant.now().plus(refreshAge)));
+        return new MobileAuthResponse(
+            UserResponse.from(user), access, refresh, accessAge.toSeconds());
     }
 
     private AuthResponse issueSession(User user, HttpServletResponse response) {

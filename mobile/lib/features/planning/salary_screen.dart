@@ -26,9 +26,9 @@ class _SalaryScreenState extends State<SalaryScreen> {
     setState(() => _loading = true);
     try {
       final data = await apiClient.get<Map<String, dynamic>>('/virtual-salary');
-      setState(() => {_data = data, _error = null, _loading = false});
+      setState(() { _data = data; _error = null; _loading = false; });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 
@@ -36,9 +36,9 @@ class _SalaryScreenState extends State<SalaryScreen> {
     setState(() => _loading = true);
     try {
       final data = await apiClient.post<Map<String, dynamic>>('/virtual-salary/calculate');
-      setState(() => {_data = data, _error = null, _loading = false});
+      setState(() { _data = data; _error = null; _loading = false; });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

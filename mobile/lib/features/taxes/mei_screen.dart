@@ -32,12 +32,12 @@ class _MeiScreenState extends State<MeiScreen> {
       ]);
       setState(() {
         _data = asMap(results[0]);
-        _revenue = results[1] ?? <Map<String, dynamic>>[];
+        _revenue = asList(results[1]);
         _error = null;
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

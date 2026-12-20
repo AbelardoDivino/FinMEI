@@ -27,9 +27,9 @@ class _TeamScreenState extends State<TeamScreen> {
     setState(() => _loading = true);
     try {
       final data = await apiClient.get<Map<String, dynamic>>('/teams/me');
-      setState(() => {_team = data, _error = null, _loading = false});
+      setState(() { _team = data; _error = null; _loading = false; });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

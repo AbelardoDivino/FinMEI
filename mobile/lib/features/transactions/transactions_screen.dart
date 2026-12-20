@@ -34,7 +34,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

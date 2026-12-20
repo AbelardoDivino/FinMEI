@@ -20,7 +20,6 @@ class SessionController extends Notifier<SessionState> {
 
   Future<void> initialize() async {
     try {
-      await apiClient.bootstrapCsrf();
       final data = await apiClient.get<Map<String, dynamic>>('/auth/session');
       state = SessionState(user: data, loading: false);
     } catch (_) {
@@ -31,7 +30,7 @@ class SessionController extends Notifier<SessionState> {
   Future<bool> login(String email, String password) async {
     state = state.copyWith(loading: true, error: null);
     try {
-      final result = await apiClient.post<Map<String, dynamic>>('/auth/login', {
+      final result = await apiClient.post<Map<String, dynamic>>('/auth/mobile-login', {
         'email': email,
         'password': password,
       });
@@ -54,7 +53,7 @@ class SessionController extends Notifier<SessionState> {
         'password': password,
         'taxRegime': 'MEI',
       });
-      return login(email, password);
+      return await login(email, password);
     } on ApiException catch (e) {
       state = SessionState(loading: false, error: e.message);
       return false;

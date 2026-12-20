@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api/api_client.dart';
-import '../../core/utils/money.dart';
 import '../../shared/widgets/app_scaffold.dart';
 import '../../shared/widgets/common.dart';
 
@@ -28,9 +27,9 @@ class _TaxesScreenState extends State<TaxesScreen> {
     setState(() => _loading = true);
     try {
       final data = await apiClient.get<Map<String, dynamic>>('/taxes');
-      setState(() => {_data = data, _error = null, _loading = false});
+      setState(() { _data = data; _error = null; _loading = false; });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 
@@ -82,7 +81,7 @@ class _TaxesScreenState extends State<TaxesScreen> {
             TextField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Valor (R$)', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Valor (R\$)', border: OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
             Row(

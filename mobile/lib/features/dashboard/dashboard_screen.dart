@@ -34,7 +34,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         apiClient.get<List<Map<String, dynamic>>>('/receivables'),
       ]);
       final page = asMap(results[1]);
-      final receivables = results[2] ?? <Map<String, dynamic>>[];
+      final receivables = asList(results[2]);
       setState(() {
         _summary = asMap(results[0]);
         _recent = asList(page['items']);
@@ -46,7 +46,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 
@@ -102,6 +102,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _indicator('Salário virtual', 'salary', Icons.calculate),
               _indicator('Limite diário', 'dailyBudget', Icons.today),
               _indicator('Reserva de impostos', 'taxReserve', Icons.savings),
+              const SizedBox(height: 16),
+              Text('Últimas movimentações', style: Theme.of(context).textTheme.titleLarge),
+              if (_recent.isEmpty)
+                const EmptyView('Nenhuma movimentação', 'Registre uma entrada ou despesa.')
+              else
+                ..._recent.map((tx) => ListTile(
+                      title: Text(str(tx, 'description')),
+                      subtitle: Text('${str(tx, 'transactionDate')} · ${str(tx, 'categoryName')}'),
+                      trailing: Text(_money(tx['amount'])),
+                    )),
               const SizedBox(height: 16),
               Text('Cobranças próximas', style: Theme.of(context).textTheme.titleLarge),
               if (_upcoming.isEmpty)

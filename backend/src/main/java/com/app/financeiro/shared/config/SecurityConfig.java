@@ -3,6 +3,7 @@ package com.app.financeiro.shared.config;
 import com.app.financeiro.auth.security.CsrfFilter;
 import com.app.financeiro.auth.security.JwtAuthenticationFilter;
 import com.app.financeiro.auth.security.RestAuthenticationEntryPoint;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -20,6 +21,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 /** API REST stateless: JWT em cookie HttpOnly + CSRF double-submit. */
@@ -27,11 +29,20 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private final String allowedOrigins;
+
+    public SecurityConfig(
+        @Value("${app.cors.allowed-origins:http://localhost:3000}") String allowedOrigins
+    ) {
+        this.allowedOrigins = allowedOrigins;
+    }
+
     private static final String[] PUBLIC_PATHS = {
         "/actuator/health", "/actuator/health/**",
         "/api/v1/health",
         "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/csrf", "/api/v1/auth/session",
-        "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"
+        "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password",
+        "/api/v1/auth/mobile-login", "/api/v1/auth/mobile-refresh"
     };
 
     @Bean
@@ -72,7 +83,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000", "http://127.0.0.1:3000"));
+        String[] origins = allowedOrigins.split(",");
+        config.setAllowedOrigins(Arrays.asList(origins));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Content-Type", "X-CSRF-Token", "Authorization"));
         config.setExposedHeaders(List.of(HttpHeaders.SET_COOKIE));

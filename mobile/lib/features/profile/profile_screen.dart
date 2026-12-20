@@ -39,13 +39,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         apiClient.get<List<Map<String, dynamic>>>('/users/me/privacy-requests'),
       ]);
       setState(() {
-        _consents = results[0] ?? <Map<String, dynamic>>[];
-        _requests = results[1] ?? <Map<String, dynamic>>[];
+        _consents = asList(results[0]);
+        _requests = asList(results[1]);
         _error = null;
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

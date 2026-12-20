@@ -34,23 +34,21 @@ class _AttachmentsScreenState extends State<AttachmentsScreen> {
       final data = await apiClient.get<List<Map<String, dynamic>>>(
         '/transactions/${widget.transactionId}/attachments');
       setState(() {
-        _items = data ?? <Map<String, dynamic>>[];
+        _items = asList(data);
         _error = null;
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 
   Future<void> _pick() async {
-    final result = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
+    final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg'],
     );
-    if (result == null) return;
-    final files = result.files.where((f) => f.path != null).map((f) => File(f.path!)).toList();
+    final files = picked.where((f) => f.path != null).map((f) => File(f.path!)).toList();
     if (files.isEmpty) return;
     try {
       await apiClient.upload('/transactions/${widget.transactionId}/attachments', files);

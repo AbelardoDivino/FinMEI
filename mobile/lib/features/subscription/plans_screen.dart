@@ -32,13 +32,13 @@ class _PlansScreenState extends State<PlansScreen> {
         apiClient.get<Map<String, dynamic>>('/subscriptions/me'),
       ]);
       setState(() {
-        _plans = results[0] ?? <Map<String, dynamic>>[];
+        _plans = asList(results[0]);
         _subscription = asMap(results[1]);
         _error = null;
         _loading = false;
       });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

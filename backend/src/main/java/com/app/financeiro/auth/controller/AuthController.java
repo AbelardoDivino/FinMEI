@@ -3,6 +3,7 @@ package com.app.financeiro.auth.controller;
 import com.app.financeiro.auth.dto.AuthResponse;
 import com.app.financeiro.auth.dto.ForgotPasswordRequest;
 import com.app.financeiro.auth.dto.LoginRequest;
+import com.app.financeiro.auth.dto.MobileAuthResponse;
 import com.app.financeiro.auth.dto.RegisterRequest;
 import com.app.financeiro.auth.dto.ResetPasswordRequest;
 import com.app.financeiro.auth.security.CookieService;
@@ -85,6 +86,18 @@ public class AuthController {
         return ApiResponse.ok(authService.login(request, response), "Sessão iniciada");
     }
 
+    @PostMapping("/mobile-login")
+    public ApiResponse<MobileAuthResponse> mobileLogin(@Valid @RequestBody LoginRequest request) {
+        return ApiResponse.ok(authService.mobileLogin(request), "Sessão iniciada");
+    }
+
+    @PostMapping("/mobile-refresh")
+    public ApiResponse<MobileAuthResponse> mobileRefresh(
+        @RequestBody MobileRefreshRequest request
+    ) {
+        return ApiResponse.ok(authService.mobileRefresh(request.refreshToken()), "Sessão renovada");
+    }
+
     @PostMapping("/refresh")
     public ApiResponse<AuthResponse> refresh(HttpServletRequest request, HttpServletResponse response) {
         return ApiResponse.ok(authService.refresh(request, response), "Sessão renovada");
@@ -106,5 +119,8 @@ public class AuthController {
     public ApiResponse<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ApiResponse.ok(null, "Senha redefinida com sucesso");
+    }
+
+    public record MobileRefreshRequest(String refreshToken) {
     }
 }

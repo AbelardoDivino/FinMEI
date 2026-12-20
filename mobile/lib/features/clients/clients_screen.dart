@@ -28,9 +28,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
     setState(() => _loading = true);
     try {
       final data = await apiClient.get<List<Map<String, dynamic>>>('/clients');
-      setState(() => {_items = data ?? <Map<String, dynamic>>[], _error = null, _loading = false});
+      setState(() { _items = asList(data); _error = null; _loading = false; });
     } on ApiException catch (e) {
-      setState(() => {_error = e.message, _loading = false});
+      setState(() { _error = e.message; _loading = false; });
     }
   }
 

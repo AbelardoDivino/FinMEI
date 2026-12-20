@@ -31,10 +31,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
-            var cookie = WebUtils.getCookie(request, CookieService.ACCESS);
-            if (cookie != null && !cookie.getValue().isBlank()) {
+            String token = null;
+            String authorization = request.getHeader("Authorization");
+            if (authorization != null && authorization.startsWith("Bearer ")) {
+                token = authorization.substring(7);
+            } else {
+                var cookie = WebUtils.getCookie(request, CookieService.ACCESS);
+                if (cookie != null) token = cookie.getValue();
+            }
+            if (token != null && !token.isBlank()) {
                 try {
-                    String userId = jwtService.parseSubject(cookie.getValue());
+                    String userId = jwtService.parseSubject(token);
                     var authentication = new UsernamePasswordAuthenticationToken(userId, null, List.of());
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 } catch (Exception ignored) {

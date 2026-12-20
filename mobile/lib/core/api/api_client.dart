@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -6,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Cliente HTTP único do app. Tokens ficam no armazenamento seguro do SO.
-/// O backend usa cookies HttpOnly; no mobile guardamos os valores e enviamos o header Cookie.
+/// Apps nativos usam Bearer token — sem cookies e sem CSRF (não aplicável).
 class ApiException implements Exception {
   final String code;
   final String message;
@@ -27,30 +26,32 @@ class ApiClient {
   final Dio _dio;
   final FlutterSecureStorage _storage;
 
+  // Espelho em memória: garante o header na mesma sessão mesmo se o
+  // armazenamento seguro do navegador não responder a tempo (Flutter Web).
+  static String? _memoryAccess;
+  static String? _memoryRefresh;
+
   ApiClient({Dio? dio, FlutterSecureStorage? storage})
       : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 15))),
         _storage = storage ?? const FlutterSecureStorage() {
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
-        final cookie = await _cookieHeader();
-        if (cookie.isNotEmpty) options.headers['Cookie'] = cookie;
-        final csrf = await _storage.read(key: 'csrf_token');
-        final method = options.method.toUpperCase();
-        if (csrf != null && ['POST', 'PUT', 'PATCH', 'DELETE'].contains(method)) {
-          options.headers['X-CSRF-Token'] = csrf;
+        final access = _memoryAccess ?? await _storage.read(key: 'access_token');
+        if (access != null && access.isNotEmpty) {
+          _memoryAccess = access;
+          options.headers['Authorization'] = 'Bearer $access';
         }
         handler.next(options);
       },
       onError: (error, handler) async {
-        if (error.response?.statusCode == 401 &&
-            !error.requestOptions.path.contains('/auth/refresh')) {
+        if (error.response?.statusCode == 401
+            && !error.requestOptions.path.contains('/auth/mobile-refresh')) {
           try {
             await refresh();
             final opts = error.requestOptions;
-            final cookie = await _cookieHeader();
-            opts.headers['Cookie'] = cookie;
-            final response = await _dio.fetch(opts);
-            handler.resolve(response);
+            final access = _memoryAccess ?? await _storage.read(key: 'access_token');
+            opts.headers['Authorization'] = 'Bearer $access';
+            handler.resolve(await _dio.fetch(opts));
             return;
           } catch (_) {
             // mantém o erro original
@@ -61,41 +62,10 @@ class ApiClient {
     ));
   }
 
-  Future<String> _cookieHeader() async {
-    final access = await _storage.read(key: 'access_token');
-    final refresh = await _storage.read(key: 'refresh_token');
-    final csrf = await _storage.read(key: 'csrf_token');
-    final parts = <String>[];
-    if (access != null) parts.add('access_token=$access');
-    if (refresh != null) parts.add('refresh_token=$refresh');
-    if (csrf != null) parts.add('csrf_token=$csrf');
-    return parts.join('; ');
-  }
-
-  Future<void> _storeCookies(Response response) async {
-    final headers = response.headers['set-cookie'];
-    if (headers == null) return;
-    for (final raw in headers) {
-      final first = raw.split(';').first;
-      final index = first.indexOf('=');
-      if (index < 0) continue;
-      final key = first.substring(0, index).trim();
-      final value = first.substring(index + 1).trim();
-      if (key == 'access_token' || key == 'refresh_token' || key == 'csrf_token') {
-        if (value.isEmpty) {
-          await _storage.delete(key: key);
-        } else {
-          await _storage.write(key: key, value: value);
-        }
-      }
-    }
-  }
-
   ApiException _exception(DioException error) {
     final data = error.response?.data;
     String message = 'Não foi possível conectar ao servidor';
     String code = 'NETWORK_ERROR';
-    int status = 0;
     if (data is Map<String, dynamic>) {
       final err = data['error'];
       if (err is Map<String, dynamic>) {
@@ -103,14 +73,25 @@ class ApiClient {
         code = err['code']?.toString() ?? code;
       }
     }
-    status = error.response?.statusCode ?? 0;
-    return ApiException(code, message, status);
+    return ApiException(code, message, error.response?.statusCode ?? 0);
+  }
+
+  Future<void> _storeTokens(Map<String, dynamic> data) async {
+    final access = data['accessToken']?.toString();
+    final refresh = data['refreshToken']?.toString();
+    if (access != null) {
+      _memoryAccess = access;
+      await _storage.write(key: 'access_token', value: access);
+    }
+    if (refresh != null) {
+      _memoryRefresh = refresh;
+      await _storage.write(key: 'refresh_token', value: refresh);
+    }
   }
 
   Future<T> get<T>(String path, {Map<String, dynamic>? query}) async {
     try {
-      final response = await _dio.get(path, queryParameters: query);
-      return _data<T>(response);
+      return _data<T>(await _dio.get(path, queryParameters: query));
     } on DioException catch (e) {
       throw _exception(e);
     }
@@ -119,7 +100,10 @@ class ApiClient {
   Future<T> post<T>(String path, [Object? body]) async {
     try {
       final response = await _dio.post(path, data: body);
-      await _storeCookies(response);
+      final data = asMap(response.data is Map<String, dynamic>
+          ? (response.data as Map<String, dynamic>)['data']
+          : null);
+      if (data.containsKey('accessToken')) await _storeTokens(data);
       return _data<T>(response);
     } on DioException catch (e) {
       throw _exception(e);
@@ -128,9 +112,7 @@ class ApiClient {
 
   Future<T> put<T>(String path, Object body) async {
     try {
-      final response = await _dio.put(path, data: body);
-      await _storeCookies(response);
-      return _data<T>(response);
+      return _data<T>(await _dio.put(path, data: body));
     } on DioException catch (e) {
       throw _exception(e);
     }
@@ -138,26 +120,18 @@ class ApiClient {
 
   Future<T> delete<T>(String path) async {
     try {
-      final response = await _dio.delete(path);
-      await _storeCookies(response);
-      return _data<T>(response);
+      return _data<T>(await _dio.delete(path));
     } on DioException catch (e) {
       throw _exception(e);
     }
   }
 
-  Future<void> bootstrapCsrf() async {
-    try {
-      final response = await _dio.get('/auth/csrf');
-      await _storeCookies(response);
-    } on DioException catch (_) {
-      // segue sem CSRF; chamadas seguintes poderão falhar com erro claro
-    }
-  }
-
   Future<void> refresh() async {
-    final response = await _dio.post('/auth/refresh');
-    await _storeCookies(response);
+    final token = await _storage.read(key: 'refresh_token');
+    if (token == null || token.isEmpty) throw ApiException('NO_REFRESH', 'Sessão expirada', 401);
+    final response = await _dio.post('/auth/mobile-refresh', data: {'refreshToken': token});
+    final data = asMap(asMap(response.data)['data']);
+    await _storeTokens(data);
   }
 
   Future<T> upload<T>(String path, List<File> files) async {
@@ -167,8 +141,7 @@ class ApiClient {
         form.files.add(MapEntry('file', await MultipartFile.fromFile(file.path,
             filename: file.path.split(Platform.pathSeparator).last)));
       }
-      final response = await _dio.post(path, data: form);
-      return _data<T>(response);
+      return _data<T>(await _dio.post(path, data: form));
     } on DioException catch (e) {
       throw _exception(e);
     }
@@ -176,7 +149,6 @@ class ApiClient {
 
   String downloadUrl(String path) => '$baseUrl$path';
 
-  /// Baixa um arquivo autenticado para o diretório temporário e devolve o caminho local.
   Future<String> download(String path, String fileName) async {
     try {
       final dir = await getTemporaryDirectory();
@@ -200,13 +172,11 @@ class ApiClient {
   }
 
   Future<void> clearSession() async {
+    _memoryAccess = null;
+    _memoryRefresh = null;
     await _storage.deleteAll();
   }
-
-  Future<String?> csrf() => _storage.read(key: 'csrf_token');
 }
-
-final apiClient = ApiClient();
 
 String decimalToBRL(String value) {
   final parsed = double.tryParse(value) ?? 0.0;
@@ -231,3 +201,5 @@ List<Map<String, dynamic>> asList(Object? value) {
 }
 
 String str(Map<String, dynamic> map, String key) => map[key]?.toString() ?? '';
+
+final apiClient = ApiClient();
