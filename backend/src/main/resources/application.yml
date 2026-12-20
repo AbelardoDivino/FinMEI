@@ -21,6 +21,7 @@ server:
 app:
   storage:
     max-file-mb: ${MAX_FILE_MB:10}
+  dev-entitlements: ${APP_DEV_ENTITLEMENTS:false}
   payments:
     provider: ${PAYMENT_PROVIDER:MERCADO_PAGO}
     sandbox: ${PAYMENT_SANDBOX:false}

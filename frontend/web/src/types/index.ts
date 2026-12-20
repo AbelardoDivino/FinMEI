@@ -82,9 +82,14 @@ export type SubscriptionStatus =
   | "REFUNDED";
 
 export interface Subscription {
+  id: string | null;
   status: SubscriptionStatus;
   planCode: Plan["code"] | null;
+  provider: string | null;
+  amount: string | null;
+  currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
+  teamAccountLimit: number;
 }
 
 /**

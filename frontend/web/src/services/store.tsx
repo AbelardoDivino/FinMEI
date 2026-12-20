@@ -137,9 +137,14 @@ const DEMO_RECEIVABLES: Receivable[] = [
 ];
 
 const initialSubscription: Subscription = {
+  id: null,
   status: "NONE",
   planCode: null,
+  provider: null,
+  amount: null,
+  currentPeriodStart: null,
   currentPeriodEnd: null,
+  teamAccountLimit: 0,
 };
 
 export interface ConsentPreferences {
@@ -320,7 +325,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         notify("Solicitação registrada. Em produção, seria enviada ao backend.");
       },
       startCheckout: () => {
-        setSubscription({ status: "PENDING", planCode: "PREMIUM_MONTHLY", currentPeriodEnd: null });
+        setSubscription({ ...initialSubscription, status: "PENDING", planCode: "PREMIUM_MONTHLY" });
         notify("Checkout de demonstração: nenhum pagamento real foi feito.");
       },
       cancelSubscription: () => {

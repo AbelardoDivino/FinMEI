@@ -1,12 +1,11 @@
 package com.app.financeiro.payments.controller;
 
+import com.app.financeiro.payments.provider.SandboxProvider;
 import com.app.financeiro.payments.security.WebhookSignatureValidator;
 import com.app.financeiro.payments.service.WebhookService;
 import com.app.financeiro.shared.api.ApiResponse;
 import com.app.financeiro.shared.exceptions.DomainException;
-import com.app.financeiro.subscriptions.model.Subscription;
 import com.app.financeiro.subscriptions.model.SubscriptionStatus;
-import com.app.financeiro.subscriptions.repository.SubscriptionRepository;
 import com.app.financeiro.subscriptions.service.SubscriptionService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/payments")
@@ -25,20 +25,20 @@ public class PaymentController {
     private final WebhookService webhookService;
     private final WebhookSignatureValidator signatureValidator;
     private final SubscriptionService subscriptionService;
-    private final SubscriptionRepository subscriptionRepository;
+    private final SandboxProvider sandboxProvider;
     private final boolean devEntitlements;
 
     public PaymentController(
         WebhookService webhookService,
         WebhookSignatureValidator signatureValidator,
         SubscriptionService subscriptionService,
-        SubscriptionRepository subscriptionRepository,
+        SandboxProvider sandboxProvider,
         @Value("${app.dev-entitlements:false}") boolean devEntitlements
     ) {
         this.webhookService = webhookService;
         this.signatureValidator = signatureValidator;
         this.subscriptionService = subscriptionService;
-        this.subscriptionRepository = subscriptionRepository;
+        this.sandboxProvider = sandboxProvider;
         this.devEntitlements = devEntitlements;
     }
 
@@ -57,7 +57,6 @@ public class PaymentController {
 
     @PostMapping("/webhooks/apple")
     public ApiResponse<Map<String, String>> apple(@RequestBody Map<String, Object> body) {
-        // Apple In-App Purchase depende de credenciais e regras da loja — não implementado nesta fase.
         return ApiResponse.ok(Map.of("status", "NOT_IMPLEMENTED",
             "note", "Verificar regras da App Store antes de implementar"));
     }
@@ -69,24 +68,31 @@ public class PaymentController {
     }
 
     /**
-     * Simula apenas em DEV a confirmação assinada de um checkout sandbox.
-     * Nunca aprova pagamento real e é desabilitado em produção.
+     * Simula em DEV um webhook ASSINADO de confirmação de assinatura sandbox.
+     * Passa exatamente pelo mesmo caminho de validação, idempotência e atualização de status.
      */
-    @PostMapping("/sandbox/confirm")
-    public ApiResponse<Map<String, String>> sandboxConfirm(@RequestBody SandboxConfirmRequest request) {
+    @PostMapping("/sandbox/simulate-webhook")
+    public ApiResponse<WebhookService.Result> simulateSandboxWebhook(
+        @RequestBody SandboxWebhookRequest request
+    ) {
         if (!devEntitlements) {
             throw new DomainException("DEV_ENDPOINT_DISABLED", "Disponível apenas em desenvolvimento");
         }
-        Subscription sub = subscriptionRepository.findByProviderSubscriptionId(request.providerSubscriptionId())
-            .orElseThrow(() -> new DomainException("SUBSCRIPTION_NOT_FOUND", "Checkout sandbox não encontrado"));
-        subscriptionService.applyProviderStatus(request.providerSubscriptionId(),
-            new com.app.financeiro.payments.provider.PaymentProvider.ProviderStatus(
-                SubscriptionStatus.ACTIVE, java.time.LocalDate.now(java.time.ZoneOffset.UTC),
-                java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusMonths(1)));
-        return ApiResponse.ok(Map.of("status", "ACTIVE", "provider", "SANDBOX",
-            "note", "Confirmação simulada em desenvolvimento — nenhum pagamento real"));
+        String requestId = "sim-" + UUID.randomUUID();
+        String dataId = request.providerSubscriptionId();
+        long ts = Instant.now().getEpochSecond();
+        String signature = signatureValidator.signForTesting(requestId, dataId, ts);
+        boolean valid = signatureValidator.valid(signature, requestId, dataId);
+
+        sandboxProvider.approve(dataId);
+        Map<String, Object> body = Map.of(
+            "type", "subscription_preapproval",
+            "action", "subscription.authorized",
+            "data", Map.of("id", dataId)
+        );
+        return ApiResponse.ok(webhookService.process("SANDBOX", requestId, signature, valid, body));
     }
 
-    public record SandboxConfirmRequest(String providerSubscriptionId) {
+    public record SandboxWebhookRequest(String providerSubscriptionId) {
     }
 }

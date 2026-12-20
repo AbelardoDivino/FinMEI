@@ -12,6 +12,7 @@ import type {
   DashboardSummary,
   Plan,
   Receivable,
+  Subscription,
   TaxRule,
   TaxSummary,
   Team,
@@ -80,6 +81,40 @@ export function useCategories() {
 
 export function usePlans() {
   return useResource<Plan[]>("/plans");
+}
+
+export interface CheckoutResult {
+  provider: string;
+  providerSubscriptionId: string;
+  checkoutUrl: string;
+  status: string;
+}
+
+export function useSubscription() {
+  return useResource<Subscription>("/subscriptions/me");
+}
+
+export function startCheckout(planCode: string): Promise<CheckoutResult> {
+  return apiFetch<CheckoutResult>("/subscriptions/checkout", {
+    method: "POST",
+    body: JSON.stringify({ planCode }),
+  });
+}
+
+export function cancelSubscription(): Promise<Subscription> {
+  return apiFetch<Subscription>("/subscriptions/cancel", { method: "POST" });
+}
+
+/** Confirmação SIMULADA em desenvolvimento, via webhook assinado — nunca em produção. */
+export function simulateSandboxWebhook(providerSubscriptionId: string): Promise<{
+  duplicate: boolean;
+  result: string;
+  outcome: string;
+}> {
+  return apiFetch("/payments/sandbox/simulate-webhook", {
+    method: "POST",
+    body: JSON.stringify({ providerSubscriptionId }),
+  });
 }
 
 export function useClients() {

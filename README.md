@@ -49,10 +49,11 @@ executar a aplicação (o build/teste não exigem banco).
 - **Web:** autenticação, categorias, movimentações, dashboard, salário virtual, limite diário,
   salário/limite, impostos, MEI, clientes, recebíveis, planos, equipe, perfil/privacidade e anexos
   integrados à API. Design responsivo, acessível e LGPD por design.
-- **Backend (Fases 1–5):** auth JWT em cookies HttpOnly + CSRF + BCrypt; categorias e movimentações
-  com CRUD/filtros/paginação e precisão decimal; dashboard; salário virtual versionado; limite
-  diário; planos (sem gratuito) e Premium Plus com 10 contas; cofre de impostos e Radar MEI;
-  clientes e contas a receber com marcação de recebimento sem duplicidade. **51 testes aprovados**.
+- **Backend (Fases 1–6):** auth JWT/cookies HttpOnly/CSRF; categorias/movimentações com CRUD e
+  precisão decimal; dashboard; salário virtual e limite diário; planos; equipe com 10 contas;
+  impostos, MEI, clientes/recebíveis sem duplicidade; assinaturas com checkout, webhooks assinados
+  e idempotentes e entitlement no backend. **59 testes aprovados**.
+- Credenciais reais do Mercado Pago não são versionadas — preencher `.env` (ver `.env.example`).
 - **Anexos:** importação/exportação de PDF, DOC/DOCX, XLS/XLSX, PNG e JPG dentro do formulário de
   entrada/saída e da lista de movimentações, com download direto.
 - **Mobile:** estrutura Flutter reservada; compilação depende da instalação do SDK.

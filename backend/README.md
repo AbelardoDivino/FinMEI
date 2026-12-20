@@ -49,6 +49,24 @@ Sem Maven local: o wrapper usa `~/.m2/wrapper/dists`.
 
 Valores monetários serão serializados como **strings decimais**; nunca `float`/`double`.
 
+## Fase 6 — assinaturas e pagamentos
+
+- `subscriptions`: checkout no backend com **preço vindo do catálogo** (nunca do frontend),
+  status `PENDING` até confirmação do provedor, cancelamento e consulta de direitos.
+- Provedores: abstração `PaymentProvider` com `MercadoPagoProvider` (`POST /preapproval`,
+  `GET /preapproval/{id}`) e `SandboxProvider` (dev). Apple/Google webhooks respondem
+  `NOT_IMPLEMENTED` até validar regras das lojas.
+- Webhooks: validação `x-signature` HMAC-SHA256 (manifesto `id/request-id/ts`), **idempotência**
+  por evento em `webhook_events`, consulta do recurso na API do provedor e sem confiar só no corpo.
+  Tópicos `payment` e `subscription_authorized_payment` são registrados, mas não alteram acesso.
+- Sandbox **nunca aprova sozinho**: o status só muda via webhook assinado
+  (`POST /payments/sandbox/simulate-webhook`, apenas com `app.dev-entitlements=true`).
+- Credenciais reais **não são inventadas**: preencha `MERCADO_PAGO_ACCESS_TOKEN` e
+  `MERCADO_PAGO_WEBHOOK_SECRET` no `.env` e use `PAYMENT_PROVIDER=MERCADO_PAGO`.
+
+Endpoints: `GET /subscriptions/me`, `POST /subscriptions/checkout`, `POST /subscriptions/cancel`,
+`POST /payments/webhooks/mercadopago`, `POST /payments/webhooks/apple`, `POST /payments/webhooks/google`.
+
 ## Fase 5 — clientes e contas a receber
 
 - `clients`: CRUD por workspace com campos opcionais (documento, e-mail, telefone) e minimização.
