@@ -100,22 +100,33 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         color: income ? Colors.green : Colors.red),
                     title: Text(str(tx, 'description')),
                     subtitle: Text('${str(tx, 'transactionDate')} · ${str(tx, 'categoryName')}'),
-                    trailing: SizedBox(
-                      width: 110,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text(decimalToBRL(str(tx, 'amount'))),
-                          IconButton(
-                            icon: const Icon(Icons.attach_file, size: 18),
-                            onPressed: () => context.go('/transactions/${str(tx, 'id')}/attachments'),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 18),
-                            onPressed: () => _delete(str(tx, 'id')),
-                          ),
-                        ],
-                      ),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(decimalToBRL(str(tx, 'amount')),
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.attach_file, size: 18),
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              onPressed: () => context.go('/transactions/${str(tx, 'id')}/attachments'),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, size: 18),
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              onPressed: () => _delete(str(tx, 'id')),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 );

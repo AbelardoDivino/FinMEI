@@ -127,8 +127,9 @@ class ApiClient {
   }
 
   Future<void> refresh() async {
-    final token = await _storage.read(key: 'refresh_token');
+    final token = _memoryRefresh ?? await _storage.read(key: 'refresh_token');
     if (token == null || token.isEmpty) throw ApiException('NO_REFRESH', 'Sessão expirada', 401);
+    _memoryRefresh = token;
     final response = await _dio.post('/auth/mobile-refresh', data: {'refreshToken': token});
     final data = asMap(asMap(response.data)['data']);
     await _storeTokens(data);
@@ -162,13 +163,15 @@ class ApiClient {
 
   T _data<T>(Response response) {
     final body = response.data;
-    if (body is Map<String, dynamic>) {
-      final data = body['data'];
-      if (data == null) return null as T;
-      if (data is T) return data;
-      return data as T;
-    }
-    return body as T;
+    final Object? data = body is Map<String, dynamic> ? body['data'] : body;
+    if (data == null) return null as T;
+
+    // No Flutter Web o JSON decodificado vira JSArray<dynamic>/LinkedHashMap,
+    // e um cast direto `List<dynamic> as List<Map<String, dynamic>>` falha
+    // porque listas Dart são invariantes. Normalizamos os elementos antes.
+    if (data is List) return asList(data) as T;
+    if (data is Map) return asMap(data) as T;
+    return data as T;
   }
 
   Future<void> clearSession() async {
