@@ -68,7 +68,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         child: const Icon(Icons.add),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        // Espaço extra abaixo para o FAB não cobrir a última movimentação.
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
         child: Column(
           children: [
             Row(
