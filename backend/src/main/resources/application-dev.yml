@@ -1,7 +1,6 @@
 spring:
-  data:
-    mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/financeiro_dev}
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/financeiro_dev}
 
 app:
   # Habilita apenas em dev o endpoint que altera o plano para testes de direitos.

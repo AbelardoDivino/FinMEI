@@ -1,8 +1,7 @@
 spring:
-  data:
-    mongodb:
-      # Em produção, MONGODB_URI é injetado de AWS Secrets Manager.
-      uri: ${MONGODB_URI}
+  mongodb:
+    # Em produção, MONGODB_URI é injetado de AWS Secrets Manager.
+    uri: ${MONGODB_URI}
 
 app:
   payments:

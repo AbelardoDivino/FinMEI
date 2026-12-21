@@ -9,10 +9,12 @@ spring:
     multipart:
       max-file-size: 20MB
       max-request-size: 25MB
+  # Spring Boot 4 renomeou spring.data.mongodb.uri -> spring.mongodb.uri.
+  mongodb:
+    # Credenciais NUNCA ficam neste arquivo. Em produção, vêm de Secrets Manager.
+    uri: ${MONGODB_URI:mongodb://localhost:27017/financeiro}
   data:
     mongodb:
-      # Credenciais NUNCA ficam neste arquivo. Em produção, vêm de Secrets Manager.
-      uri: ${MONGODB_URI:mongodb://localhost:27017/financeiro}
       auto-index-creation: false
 
 server:
