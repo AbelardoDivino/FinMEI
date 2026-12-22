@@ -118,9 +118,15 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
           <header className="topbar">
             <h1 className="topbar-title">{title}</h1>
             <div className="row">
-              <span className="muted" style={{ fontSize: "var(--fs-sm)" }}>
-                {user?.name ?? "Visitante"}
-              </span>
+              <div className="user-chip">
+                <span className="user-avatar" aria-hidden="true">
+                  {(user?.name ?? "V").trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="user-meta">
+                  <small>Olá,</small>
+                  <span>{user?.name ?? "Visitante"}</span>
+                </span>
+              </div>
               {user ? (
                 <Button variant="secondary" className="btn-sm" onClick={handleSignOut}>
                   Sair
