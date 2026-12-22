@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Field } from "@/components/ui";
+import { apiOrigin } from "@/lib/api";
 import { useSession } from "@/services/session";
 
 export default function LoginPage() {
@@ -13,6 +14,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [googleError] = useState(
+    () => typeof window !== "undefined"
+      && new URLSearchParams(window.location.search).get("error") === "google"
+  );
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,6 +61,12 @@ export default function LoginPage() {
             </Alert>
           )}
 
+          {googleError && (
+            <Alert tone="danger" title="Login com Google não concluído">
+              Tente novamente. Se o problema persistir, use e-mail e senha.
+            </Alert>
+          )}
+
           <form onSubmit={handleSubmit} noValidate>
             <Field label="E-mail" htmlFor="login-email" error={errors.email}>
               <input
@@ -85,6 +96,15 @@ export default function LoginPage() {
               {submitting ? "Entrando…" : "Entrar"}
             </Button>
           </form>
+
+          <p className="muted mt-4" style={{ textAlign: "center" }}>ou</p>
+          <a
+            className="btn btn-secondary"
+            style={{ width: "100%", textAlign: "center" }}
+            href={`${apiOrigin()}/oauth2/authorization/google`}
+          >
+            Continuar com Google
+          </a>
 
           <div className="row mt-4" style={{ justifyContent: "space-between" }}>
             <Link href="/register">Criar conta</Link>

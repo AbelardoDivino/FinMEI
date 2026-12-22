@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
+import 'google_sign_in_service.dart';
 
 class SessionState {
   final Map<String, dynamic>? user;
@@ -37,6 +38,47 @@ class SessionController extends Notifier<SessionState> {
       final data = asMap(result);
       final user = asMap(data['user']);
       state = SessionState(user: user, loading: false);
+      return true;
+    } on ApiException catch (e) {
+      state = SessionState(loading: false, error: e.message);
+      return false;
+    }
+  }
+
+  Future<bool> googleSignIn() async {
+    final idToken = await GoogleSignInService.instance.idToken();
+    if (idToken == null || idToken.isEmpty) return false;
+    return googleSignInWithToken(idToken);
+  }
+
+  /// Envia o id_token recebido do botão do Google (nativo ou Web) ao backend.
+  Future<bool> googleSignInWithToken(String idToken) async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      final result = await apiClient.post<Map<String, dynamic>>('/auth/google', {
+        'idToken': idToken,
+      });
+      final data = asMap(result);
+      state = SessionState(user: asMap(data['user']), loading: false);
+      return true;
+    } on ApiException catch (e) {
+      state = SessionState(loading: false, error: e.message);
+      return false;
+    } catch (_) {
+      state = SessionState(loading: false, error: 'Não foi possível entrar com Google');
+      return false;
+    }
+  }
+
+  /// Flutter Web: troca o ticket de uso único recebido do backend pelos tokens.
+  Future<bool> googleExchange(String exchangeToken) async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      final result = await apiClient.post<Map<String, dynamic>>('/auth/google-exchange', {
+        'exchangeToken': exchangeToken,
+      });
+      final data = asMap(result);
+      state = SessionState(user: asMap(data['user']), loading: false);
       return true;
     } on ApiException catch (e) {
       state = SessionState(loading: false, error: e.message);

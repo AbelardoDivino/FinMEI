@@ -2,8 +2,11 @@ package com.app.financeiro.payments.provider;
 
 import com.app.financeiro.shared.exceptions.DomainException;
 import com.app.financeiro.subscriptions.model.SubscriptionStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
@@ -19,16 +22,27 @@ import java.util.Map;
 @Component
 public class MercadoPagoProvider implements PaymentProvider {
 
+    private static final Logger log = LoggerFactory.getLogger(MercadoPagoProvider.class);
+
     private final RestClient client;
     private final String accessToken;
     private final String apiUrl;
+    private final String webBaseUrl;
+    private final String backUrl;
+    private final String sandboxPayerEmail;
 
     public MercadoPagoProvider(
         @Value("${mercadopago.access-token:}") String accessToken,
-        @Value("${mercadopago.api-url:https://api.mercadopago.com}") String apiUrl
+        @Value("${mercadopago.api-url:https://api.mercadopago.com}") String apiUrl,
+        @Value("${app.web-base-url:http://localhost:3000}") String webBaseUrl,
+        @Value("${mercadopago.back-url:}") String backUrl,
+        @Value("${mercadopago.sandbox-payer-email:}") String sandboxPayerEmail
     ) {
         this.accessToken = accessToken;
         this.apiUrl = apiUrl;
+        this.webBaseUrl = webBaseUrl;
+        this.backUrl = backUrl;
+        this.sandboxPayerEmail = sandboxPayerEmail;
         this.client = RestClient.builder().baseUrl(apiUrl).build();
     }
 
@@ -50,9 +64,13 @@ public class MercadoPagoProvider implements PaymentProvider {
         Map<String, Object> body = new java.util.LinkedHashMap<>();
         body.put("reason", "FinMEI " + planCode);
         body.put("auto_recurring", recurring);
-        body.put("payer_email", email);
+        // No sandbox o MP só aceita usuários de teste como payer.
+        String payer = sandboxPayerEmail == null || sandboxPayerEmail.isBlank()
+            ? email : sandboxPayerEmail;
+        body.put("payer_email", payer);
         body.put("external_reference", workspaceId);
-        body.put("back_url", System.getenv().getOrDefault("WEB_BASE_URL", "http://localhost:3000/plans"));
+        body.put("back_url", backUrl == null || backUrl.isBlank()
+            ? webBaseUrl + "/plans" : backUrl);
         if (notificationUrl != null && !notificationUrl.isBlank()) {
             body.put("notification_url", notificationUrl);
         }
@@ -66,7 +84,11 @@ public class MercadoPagoProvider implements PaymentProvider {
                 .body(body)
                 .retrieve()
                 .body(Map.class);
+        } catch (HttpStatusCodeException e) {
+            log.warn("Mercado Pago rejeitou /preapproval ({}): {}", e.getStatusCode(), e.getResponseBodyAsString());
+            throw new DomainException("PAYMENT_PROVIDER_ERROR", "Não foi possível criar a assinatura no provedor");
         } catch (Exception e) {
+            log.warn("Falha ao chamar /preapproval: {}", e.getMessage());
             throw new DomainException("PAYMENT_PROVIDER_ERROR", "Não foi possível criar a assinatura no provedor");
         }
         if (response == null || response.get("id") == null) {

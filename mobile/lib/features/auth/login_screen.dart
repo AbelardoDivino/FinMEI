@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_client.dart';
+import '../../core/auth/external_navigator.dart';
 import '../../core/auth/session.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -17,6 +20,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _obscure = true;
 
   @override
+  void initState() {
+    super.initState();
+    _consumeGoogleExchange();
+  }
+
+  Future<void> _consumeGoogleExchange() async {
+    if (!kIsWeb) return;
+    // Com hash routing, os parâmetros ficam no fragment: #/login?googleExchange=...
+    final ticket = Uri.parse(Uri.base.fragment).queryParameters['googleExchange'];
+    if (ticket == null || ticket.isEmpty) return;
+    final ok = await ref.read(sessionProvider.notifier).googleExchange(ticket);
+    if (ok && mounted) context.go('/dashboard');
+  }
+
+  @override
   void dispose() {
     _email.dispose();
     _password.dispose();
@@ -29,6 +47,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _password.text,
         );
     if (ok && mounted) context.go('/dashboard');
+  }
+
+  Future<void> _googleSignIn() async {
+    final ok = await ref.read(sessionProvider.notifier).googleSignIn();
+    if (ok && mounted) context.go('/dashboard');
+  }
+
+  void _startWebGoogle() {
+    final origin = Uri.base.origin;
+    final url = '${ApiClient.baseUrl.replaceFirst(RegExp(r'/api/v1$'), '')}'
+        '/oauth2/authorization/google?redirect=$origin';
+    navigateToExternal(url);
   }
 
   @override
@@ -84,6 +114,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator())
                       : const Text('Entrar'),
                 ),
+                const SizedBox(height: 12),
+                if (kIsWeb)
+                  OutlinedButton(
+                    onPressed: _startWebGoogle,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: const Text('Continuar com Google'),
+                  )
+                else
+                  OutlinedButton(
+                    onPressed: state.loading ? null : _googleSignIn,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: const Text('Continuar com Google'),
+                  ),
                 TextButton(
                   onPressed: () => context.go('/register'),
                   child: const Text('Criar conta'),

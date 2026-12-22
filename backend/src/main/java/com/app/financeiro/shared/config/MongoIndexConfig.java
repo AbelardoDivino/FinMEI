@@ -25,6 +25,8 @@ public class MongoIndexConfig {
         return (ApplicationArguments args) -> {
             mongoTemplate.indexOps(User.class).ensureIndex(
                 new Index().on("email", Sort.Direction.ASC).unique());
+            mongoTemplate.indexOps(User.class).ensureIndex(
+                new Index().on("googleSub", Sort.Direction.ASC).unique().sparse());
             mongoTemplate.indexOps(RefreshToken.class).ensureIndex(
                 new Index().on("tokenHash", Sort.Direction.ASC).unique());
             mongoTemplate.indexOps(RefreshToken.class).ensureIndex(

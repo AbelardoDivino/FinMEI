@@ -31,12 +31,23 @@ app:
     sandbox: ${PAYMENT_SANDBOX:false}
   api-public-url: ${API_PUBLIC_URL:http://localhost:8081}
   web-base-url: ${WEB_BASE_URL:http://localhost:3000}
+  google:
+    # Credenciais do OAuth Client NUNCA versionadas: vêm do .env local/Secrets Manager.
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8081/login/oauth2/code/google}
+    # Client IDs aceitos no campo aud do id_token (Web, Android, iOS).
+    allowed-client-ids: ${GOOGLE_CLIENT_IDS:${GOOGLE_CLIENT_ID:}}
 
 mercadopago:
   # Nunca versionar credenciais. Sem token, o checkout falha explicitamente.
   access-token: ${MERCADO_PAGO_ACCESS_TOKEN:}
+  public-key: ${MERCADO_PAGO_PUBLIC_KEY:}
   webhook-secret: ${MERCADO_PAGO_WEBHOOK_SECRET:}
   api-url: https://api.mercadopago.com
+  # Sandbox: o MP exige back_url público e payer de teste (localhost é rejeitado).
+  back-url: ${MERCADO_PAGO_BACK_URL:}
+  sandbox-payer-email: ${MERCADO_PAGO_SANDBOX_PAYER_EMAIL:}
 
 mei:
   # Limite anual NÃO é fixado em código. Definido por ambiente/exercício e validado por contador.

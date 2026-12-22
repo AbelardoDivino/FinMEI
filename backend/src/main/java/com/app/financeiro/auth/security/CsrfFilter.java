@@ -30,9 +30,11 @@ public class CsrfFilter extends OncePerRequestFilter {
         boolean bearer = request.getHeader("Authorization") != null
             && request.getHeader("Authorization").startsWith("Bearer ");
         String uri = request.getRequestURI();
-        boolean mobileAuth = uri.startsWith("/api/v1/auth/mobile-");
+        boolean tokenAuth = uri.startsWith("/api/v1/auth/mobile-")
+            || uri.equals("/api/v1/auth/google")
+            || uri.equals("/api/v1/auth/google-exchange");
         if (!uri.startsWith("/api/v1/") || SAFE.contains(request.getMethod())
-            || bearer || mobileAuth) {
+            || bearer || tokenAuth) {
             filterChain.doFilter(request, response);
             return;
         }

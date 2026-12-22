@@ -18,7 +18,9 @@ export function toCents(value: Decimal | number): bigint {
     // arredondamos com base na representação decimal textual.
     return toCents(value.toFixed(2));
   }
-  const raw = value.trim();
+  // A interface usa separador de vírgula (pt-BR); normalizamos para o formato
+  // decimal canônico antes devalidar e converter para centavos.
+  const raw = value.trim().replace(",", ".");
   if (!DECIMAL_PATTERN.test(raw)) {
     throw new Error("Valor monetário inválido. Use até duas casas decimais.");
   }

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { Alert, Button, Field, Skeleton } from "@/components/ui";
 import { createTransaction, uploadAttachment, useCategories } from "@/services/api-finance";
-import { toCents } from "@/lib/money";
+import { fromCents, toCents } from "@/lib/money";
 import { todayISO } from "@/lib/date";
 import type { TransactionStatus, TransactionType } from "@/types";
 
@@ -63,7 +63,8 @@ function TransactionForm() {
       const created = await createTransaction({
         type,
         description: description.trim(),
-        amount,
+        // Backend espera decimal canônico (ponto), não o separador da interface.
+        amount: fromCents(toCents(amount)),
         categoryId,
         status,
         transactionDate: date,

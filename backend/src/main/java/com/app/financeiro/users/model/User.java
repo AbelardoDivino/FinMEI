@@ -27,6 +27,10 @@ public class User {
     /** Workspace cujos dados o usuário pode operar. Por padrão, o próprio id. */
     private String workspaceId;
 
+    /** Identificador estável da conta Google (sub). Nulo para cadastros por senha. */
+    @Indexed(unique = true, sparse = true)
+    private String googleSub;
+
     private Instant createdAt;
 
     public User() {
@@ -103,6 +107,14 @@ public class User {
 
     public void setWorkspaceId(String workspaceId) {
         this.workspaceId = workspaceId;
+    }
+
+    public String getGoogleSub() {
+        return googleSub;
+    }
+
+    public void setGoogleSub(String googleSub) {
+        this.googleSub = googleSub;
     }
 
     public Instant getCreatedAt() {

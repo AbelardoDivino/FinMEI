@@ -201,7 +201,7 @@ public class AuthService {
         auditService.log(user.getId(), "PASSWORD_RESET_COMPLETED");
     }
 
-    private MobileAuthResponse issueMobileSession(User user) {
+    public MobileAuthResponse issueMobileSession(User user) {
         String access = jwtService.generateAccessToken(user.getId());
         String refresh = newToken();
         Duration accessAge = Duration.ofSeconds(jwtService.getAccessTokenSeconds());
@@ -212,7 +212,7 @@ public class AuthService {
             UserResponse.from(user), access, refresh, accessAge.toSeconds());
     }
 
-    private AuthResponse issueSession(User user, HttpServletResponse response) {
+    public AuthResponse issueSession(User user, HttpServletResponse response) {
         String access = jwtService.generateAccessToken(user.getId());
         String refresh = newToken();
         Duration accessAge = Duration.ofSeconds(jwtService.getAccessTokenSeconds());

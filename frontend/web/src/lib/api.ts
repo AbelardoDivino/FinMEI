@@ -44,6 +44,11 @@ export function apiUrl(path: string): string {
   return `${apiBase()}${path}`;
 }
 
+/** Origem da API sem o prefixo /api/v1 (para links OAuth do navegador). */
+export function apiOrigin(): string {
+  return apiBase().replace(/\/api\/v1$/, "");
+}
+
 export async function bootstrapCsrf(): Promise<void> {
   await fetch(`${apiBase()}/auth/csrf`, { credentials: "include" });
 }
