@@ -26,8 +26,10 @@ public class WebhookSignatureValidator {
         String ts = extract(xSignature, "ts");
         String v1 = extract(xSignature, "v1");
         if (ts == null || v1 == null) return false;
-        String manifest = "id:" + (xRequestId == null ? "" : xRequestId)
-            + ";request-id:" + dataId + ";ts:" + ts;
+        // Manifesto conforme documentação oficial do Mercado Pago:
+        // id:[data.id];request-id:[x-request-id];ts:[ts]
+        String manifest = "id:" + dataId
+            + ";request-id:" + (xRequestId == null ? "" : xRequestId) + ";ts:" + ts;
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
@@ -44,7 +46,7 @@ public class WebhookSignatureValidator {
     /** Usado apenas pelo endpoint de simulação em desenvolvimento. */
     public String signForTesting(String xRequestId, String dataId, long ts) {
         if (secret == null || secret.isBlank()) return "";
-        String manifest = "id:" + xRequestId + ";request-id:" + dataId + ";ts:" + ts;
+        String manifest = "id:" + dataId + ";request-id:" + xRequestId + ";ts:" + ts;
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));

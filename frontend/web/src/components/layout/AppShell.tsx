@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useDemoData } from "@/services/store";
 import { useSession } from "@/services/session";
-import { Button, DemoBanner, Skeleton, Toast } from "@/components/ui";
+import { Button, Skeleton, Toast } from "@/components/ui";
 
 const NAV = [
   { group: "Finanças", items: [
@@ -40,23 +39,18 @@ function isActive(pathname: string, href: string): boolean {
 
 export function AppShell({ title, children }: { title: string; children: ReactNode }) {
   const pathname = usePathname();
-  const demo = useDemoData();
   const { user, loading, logout } = useSession();
 
   async function handleSignOut() {
     await logout();
-    demo.signOut(); // limpa também os dados locais de demonstração
   }
 
   if (loading) {
     return (
-      <>
-        <DemoBanner />
-        <div className="content">
-          <Skeleton width="40%" height="2rem" />
-          <div className="mt-6"><Skeleton height="8rem" /></div>
-        </div>
-      </>
+      <div className="content">
+        <Skeleton width="40%" height="2rem" />
+        <div className="mt-6"><Skeleton height="8rem" /></div>
+      </div>
     );
   }
 
@@ -64,7 +58,6 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
   if (!user) {
     return (
       <>
-        <DemoBanner />
         <div className="auth-wrap">
           <div className="card auth-card">
             <h1>Sessão necessária</h1>
@@ -82,7 +75,6 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
   return (
     <>
-      <DemoBanner />
       <div className="shell">
         <aside className="sidebar">
           <div className="brand">

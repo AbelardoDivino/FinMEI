@@ -17,6 +17,8 @@ security:
     secret: ${JWT_SECRET}
   cookies:
     secure: true
+    # Web na Vercel e API na Render são domínios distintos: SameSite=None + Secure.
+    same-site: None
 
 logging:
   level:

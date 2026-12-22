@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/payments")
@@ -78,7 +77,8 @@ public class PaymentController {
         if (!devEntitlements) {
             throw new DomainException("DEV_ENDPOINT_DISABLED", "Disponível apenas em desenvolvimento");
         }
-        String requestId = "sim-" + UUID.randomUUID();
+        // Determinístico: reenviar a mesma simulação é detectado como duplicado.
+        String requestId = "sim-" + request.providerSubscriptionId();
         String dataId = request.providerSubscriptionId();
         long ts = Instant.now().getEpochSecond();
         String signature = signatureValidator.signForTesting(requestId, dataId, ts);

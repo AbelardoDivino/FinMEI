@@ -21,9 +21,15 @@ public class CookieService {
     public static final String CSRF = "csrf_token";
 
     private final boolean secure;
+    private final String sameSite;
 
-    public CookieService(@Value("${security.cookies.secure:false}") boolean secure) {
-        this.secure = secure;
+    public CookieService(
+        @Value("${security.cookies.secure:false}") boolean secure,
+        @Value("${security.cookies.same-site:Lax}") String sameSite
+    ) {
+        // SameSite=None exige Secure (ex.: Web na Vercel chamando API na Render).
+        this.secure = secure || "None".equalsIgnoreCase(sameSite);
+        this.sameSite = sameSite;
     }
 
     public void setAccess(HttpServletResponse response, String token, Duration maxAge) {
@@ -53,7 +59,7 @@ public class CookieService {
         return ResponseCookie.from(name, value)
             .httpOnly(true)
             .secure(secure)
-            .sameSite("Lax")
+            .sameSite(sameSite)
             .path("/");
     }
 }

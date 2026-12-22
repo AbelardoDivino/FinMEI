@@ -292,6 +292,17 @@ tbody tr:hover { background: #f8fbfb; }
 .empty h3 { margin-bottom: var(--sp-2); }
 .empty p { color: var(--text-muted); font-size: var(--fs-sm); }
 
+/* Onboarding do primeiro acesso */
+.onboarding { margin-bottom: var(--sp-6); background: linear-gradient(135deg, #f3fbf9, var(--surface)); }
+.onboarding h2 { font-size: var(--fs-xl); letter-spacing: -.02em; }
+.onboarding-steps { display: flex; flex-direction: column; gap: var(--sp-3); margin: var(--sp-5) 0; }
+.onboarding-steps div { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); }
+.onboarding-steps span {
+  width: 26px; height: 26px; border-radius: 50%; flex: 0 0 26px;
+  display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 800;
+  background: var(--primary); color: #fff;
+}
+
 /* Entrada suave do conteúdo principal */
 .content { animation: fade-up .28s ease both; }
 @keyframes fade-up {

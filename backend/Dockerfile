@@ -13,4 +13,5 @@ COPY --from=build /workspace/target/*.jar app.jar
 RUN chown -R app:app /app
 USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+# A Render injeta PORT; o Spring Boot usa server.port.
+ENTRYPOINT ["sh", "-c", "java -jar /app/app.jar --server.port=${PORT:-8080}"]

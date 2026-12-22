@@ -1,0 +1,51 @@
+# Infraestrutura do backend FinMEI na Render.
+# Segredos NÃO são versionados: preencher no painel da Render (sync: false).
+services:
+  - type: web
+    name: finmei-api
+    runtime: docker
+    region: sa-east-1
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: COOKIES_SECURE
+        value: "true"
+      - key: COOKIES_SAME_SITE
+        value: "None"
+      - key: APP_DEV_ENTITLEMENTS
+        value: "false"
+      - key: PAYMENT_PROVIDER
+        value: MERCADO_PAGO
+      - key: PAYMENT_SANDBOX
+        value: "false"
+
+      # Preencher no painel da Render (nunca commitar valores reais):
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: WEB_BASE_URL
+        sync: false
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: MERCADO_PAGO_ACCESS_TOKEN
+        sync: false
+      - key: MERCADO_PAGO_PUBLIC_KEY
+        sync: false
+      - key: MERCADO_PAGO_WEBHOOK_SECRET
+        sync: false
+      - key: MERCADO_PAGO_BACK_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_IDS
+        sync: false

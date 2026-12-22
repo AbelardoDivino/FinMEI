@@ -2,6 +2,7 @@ package com.app.financeiro.payments.service;
 
 import com.app.financeiro.payments.provider.PaymentProvider;
 import com.app.financeiro.payments.provider.PaymentProviderFactory;
+import com.app.financeiro.payments.provider.SandboxProvider;
 import com.app.financeiro.payments.repository.WebhookEventRepository;
 import com.app.financeiro.shared.exceptions.DomainException;
 import com.app.financeiro.subscriptions.model.SubscriptionStatus;
@@ -24,6 +25,7 @@ class WebhookServiceTest {
 
     @Mock private WebhookEventRepository eventRepository;
     @Mock private PaymentProviderFactory providerFactory;
+    @Mock private SandboxProvider sandboxProvider;
     @Mock private PaymentProvider provider;
     @Mock private SubscriptionService subscriptionService;
 
@@ -31,7 +33,7 @@ class WebhookServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new WebhookService(eventRepository, providerFactory, subscriptionService);
+        service = new WebhookService(eventRepository, providerFactory, sandboxProvider, subscriptionService);
     }
 
     private Map<String, Object> body() {
@@ -71,6 +73,19 @@ class WebhookServiceTest {
         assertEquals("ACTIVE", result.outcome());
         verify(subscriptionService).applyProviderStatus(eq("sub-123"), any());
         verify(eventRepository).save(any());
+    }
+
+    @Test
+    void webhookSandboxUsaProvedorSandbox() {
+        when(eventRepository.existsById(anyString())).thenReturn(false);
+        when(sandboxProvider.confirm("sub-123")).thenReturn(new PaymentProvider.ProviderStatus(
+            SubscriptionStatus.ACTIVE, LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 21)));
+
+        WebhookService.Result result = service.process("SANDBOX", "sim-1", "sig", true, body());
+
+        assertEquals("ACTIVE", result.outcome());
+        verify(sandboxProvider).confirm("sub-123");
+        verifyNoInteractions(providerFactory);
     }
 
     @Test

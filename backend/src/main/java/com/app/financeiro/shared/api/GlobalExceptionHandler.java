@@ -43,10 +43,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDomain(DomainException ex) {
         HttpStatus status = switch (ex.getCode()) {
             case "EMAIL_ALREADY_USED" -> HttpStatus.CONFLICT;
-            case "INVALID_CREDENTIALS", "INVALID_TOKEN", "UNAUTHORIZED" -> HttpStatus.UNAUTHORIZED;
+            case "INVALID_CREDENTIALS", "INVALID_TOKEN", "UNAUTHORIZED",
+                 "INVALID_WEBHOOK_SIGNATURE" -> HttpStatus.UNAUTHORIZED;
             case "TOO_MANY_ATTEMPTS" -> HttpStatus.TOO_MANY_REQUESTS;
             case "USER_NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            default -> HttpStatus.BAD_REQUEST;
+            default -> ex.getCode().endsWith("_NOT_FOUND") ? HttpStatus.NOT_FOUND : HttpStatus.BAD_REQUEST;
         };
         return ResponseEntity.status(status)
             .body(ApiResponse.fail(ex.getCode(), ex.getMessage()));

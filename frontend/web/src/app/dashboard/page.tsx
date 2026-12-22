@@ -47,6 +47,24 @@ export default function DashboardPage() {
         pendentes de decisão/validação. Nenhum valor foi inventado para preencher estes cartões.
       </Alert>
 
+      {summary?.transactionCount?.value === 0 && (
+        <section className="card onboarding">
+          <p className="lp-kicker">PRIMEIROS PASSOS</p>
+          <h2>Seu painel está pronto. Vamos começar?</h2>
+          <p className="muted">
+            Três passos para ter uma visão real do seu negócio. Nenhum valor é preenchido sem você registrar.
+          </p>
+          <div className="onboarding-steps">
+            <div><span>1</span> Registre sua primeira entrada recebida</div>
+            <div><span>2</span> Registre uma despesa paga</div>
+            <div><span>3</span> Acompanhe os indicadores e suas cobranças aqui</div>
+          </div>
+          <Link className="btn btn-primary" href="/transactions/new?type=INCOME">
+            Registrar primeira entrada
+          </Link>
+        </section>
+      )}
+
       {dashboard.loading && !summary ? (
         <div className="grid grid-metrics">
           {[1, 2, 3, 4].map((n) => <div className="card" key={n}><Skeleton height="5rem" /></div>)}

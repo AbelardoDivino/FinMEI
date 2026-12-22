@@ -81,6 +81,7 @@ security:
     password-reset-minutes: ${PASSWORD_RESET_MINUTES:30}
   cookies:
     secure: ${COOKIES_SECURE:false}
+    same-site: ${COOKIES_SAME_SITE:Lax}
 
 management:
   endpoints:

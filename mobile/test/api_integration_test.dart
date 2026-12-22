@@ -66,7 +66,7 @@ void main() {
   test('login mobile e GET autenticado com Bearer', () async {
     final storage = FakeStorage();
     final api = ApiClient(
-      dio: Dio(BaseOptions(baseUrl: 'http://localhost:8081/api/v1')),
+      dio: Dio(BaseOptions(baseUrl: 'http://127.0.0.1:8081/api/v1')),
       storage: storage,
     );
 

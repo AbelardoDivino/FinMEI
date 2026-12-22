@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { Alert, Button, ConfirmModal, EmptyState, Field, Skeleton, StatusBadge } from "@/components/ui";
-import { deleteTransaction, useAttachments, useTransactions } from "@/services/api-finance";
+import { deleteTransaction, useAttachments, useCategories, useTransactions } from "@/services/api-finance";
 import { apiUrl } from "@/lib/api";
 import { formatBRL } from "@/lib/money";
 import { formatDateBR } from "@/lib/date";
@@ -35,12 +35,16 @@ const STATUS_LABEL: Record<TransactionStatus, string> = {
 export default function TransactionsPage() {
   const [type, setType] = useState<"ALL" | TransactionType>("ALL");
   const [status, setStatus] = useState<"ALL" | TransactionStatus>("ALL");
+  const [categoryId, setCategoryId] = useState("ALL");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [page, setPage] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const result = useTransactions({ type, status, page, size: 8 });
+  const categories = useCategories();
+  const result = useTransactions({ type, status, categoryId, from, to, page, size: 8 });
   const data = result.data;
   const rows = data?.items ?? [];
   const totalPages = data?.totalPages ?? 1;
@@ -107,6 +111,37 @@ export default function TransactionsPage() {
               <option key={key} value={key}>{STATUS_LABEL[key]}</option>
             ))}
           </select>
+        </Field>
+        <Field label="Categoria" htmlFor="filter-category">
+          <select
+            className="select"
+            id="filter-category"
+            value={categoryId}
+            onChange={(event) => { setCategoryId(event.target.value); setPage(0); }}
+          >
+            <option value="ALL">Todas</option>
+            {(categories.data ?? []).map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="De" htmlFor="filter-from">
+          <input
+            className="input"
+            id="filter-from"
+            type="date"
+            value={from}
+            onChange={(event) => { setFrom(event.target.value); setPage(0); }}
+          />
+        </Field>
+        <Field label="Até" htmlFor="filter-to">
+          <input
+            className="input"
+            id="filter-to"
+            type="date"
+            value={to}
+            onChange={(event) => { setTo(event.target.value); setPage(0); }}
+          />
         </Field>
         <span className="hint" style={{ marginLeft: "auto" }}>
           {data?.totalElements ?? 0} resultado(s) · página {page + 1} de {Math.max(1, totalPages)}

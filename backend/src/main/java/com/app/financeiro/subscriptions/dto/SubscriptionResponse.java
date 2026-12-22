@@ -10,6 +10,7 @@ public record SubscriptionResponse(
     String planCode,
     SubscriptionStatus status,
     String provider,
+    String providerSubscriptionId,
     String amount,
     String currentPeriodStart,
     String currentPeriodEnd,
@@ -18,6 +19,7 @@ public record SubscriptionResponse(
     public static SubscriptionResponse from(Subscription sub, int teamLimit) {
         return new SubscriptionResponse(
             sub.getId(), sub.getPlanCode(), sub.getStatus(), sub.getProvider(),
+            sub.getProviderSubscriptionId(),
             sub.getAmount() == null ? null : sub.getAmount().setScale(2, RoundingMode.UNNECESSARY).toPlainString(),
             sub.getCurrentPeriodStart() == null ? null : sub.getCurrentPeriodStart().toString(),
             sub.getCurrentPeriodEnd() == null ? null : sub.getCurrentPeriodEnd().toString(),
@@ -26,6 +28,6 @@ public record SubscriptionResponse(
     }
 
     public static SubscriptionResponse none() {
-        return new SubscriptionResponse(null, null, SubscriptionStatus.NONE, null, null, null, null, 0);
+        return new SubscriptionResponse(null, null, SubscriptionStatus.NONE, null, null, null, null, null, 0);
     }
 }

@@ -281,15 +281,22 @@ export function configureDailyBudget(periodStart: string, periodEnd: string): Pr
 export interface TransactionFilters {
   type?: TransactionType | "ALL";
   status?: TransactionStatus | "ALL";
+  categoryId?: string;
+  /** Datas no formato ISO (yyyy-mm-dd), enviadas ao backend como from/to. */
+  from?: string;
+  to?: string;
   page?: number;
   size?: number;
 }
 
 export function useTransactions(filters: TransactionFilters = {}) {
-  const { type, status, page = 0, size = 10 } = filters;
+  const { type, status, categoryId, from, to, page = 0, size = 10 } = filters;
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (type && type !== "ALL") params.set("type", type);
   if (status && status !== "ALL") params.set("status", status);
+  if (categoryId && categoryId !== "ALL") params.set("categoryId", categoryId);
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
   return useResource<Paged<Transaction>>(`/transactions?${params.toString()}`);
 }
 

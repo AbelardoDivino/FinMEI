@@ -3,6 +3,7 @@ package com.app.financeiro.payments.service;
 import com.app.financeiro.payments.model.WebhookEvent;
 import com.app.financeiro.payments.provider.PaymentProvider;
 import com.app.financeiro.payments.provider.PaymentProviderFactory;
+import com.app.financeiro.payments.provider.SandboxProvider;
 import com.app.financeiro.payments.repository.WebhookEventRepository;
 import com.app.financeiro.shared.exceptions.DomainException;
 import com.app.financeiro.subscriptions.service.SubscriptionService;
@@ -16,15 +17,18 @@ public class WebhookService {
 
     private final WebhookEventRepository eventRepository;
     private final PaymentProviderFactory providerFactory;
+    private final SandboxProvider sandboxProvider;
     private final SubscriptionService subscriptionService;
 
     public WebhookService(
         WebhookEventRepository eventRepository,
         PaymentProviderFactory providerFactory,
+        SandboxProvider sandboxProvider,
         SubscriptionService subscriptionService
     ) {
         this.eventRepository = eventRepository;
         this.providerFactory = providerFactory;
+        this.sandboxProvider = sandboxProvider;
         this.subscriptionService = subscriptionService;
     }
 
@@ -50,7 +54,8 @@ public class WebhookService {
         String outcome;
         if ("subscription_preapproval".equals(topic)) {
             // Consulta o recurso na API do provedor: nunca confia apenas no corpo.
-            PaymentProvider provider = providerFactory.current();
+            PaymentProvider provider = "SANDBOX".equals(providerName)
+                ? sandboxProvider : providerFactory.current();
             PaymentProvider.ProviderStatus status = provider.confirm(resourceId);
             subscriptionService.applyProviderStatus(resourceId, status);
             outcome = status.status().name();
